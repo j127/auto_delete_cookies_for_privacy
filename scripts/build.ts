@@ -42,9 +42,17 @@ import {
 } from "fs";
 import { join } from "path";
 
+import {
+  buildMode,
+  bundleDefines,
+  developmentMarkers,
+  type BuildTarget,
+} from "./bundle_mode";
 import { buildFirefoxManifest, serializeManifest } from "./firefox_manifest";
 
 const args = process.argv.slice(2);
+// Production unless --watch: see scripts/bundle_mode.ts (#640).
+const mode = buildMode(args);
 const targetFlagIndex = args.indexOf("--target");
 const target = targetFlagIndex === -1 ? "chrome" : args[targetFlagIndex + 1];
 if (target !== "chrome" && target !== "firefox") {
@@ -157,13 +165,10 @@ async function buildOnce(): Promise<boolean> {
     format: "esm",
     splitting: true,
     sourcemap: "linked",
-    define: {
-      // Compile-time browser identity; consumed by
-      // src/services/browser-capabilities.ts (declared in
-      // src/typings/build-defines.d.ts, mirrored for tests in
-      // vitest-setup.ts).
-      __BROWSER__: JSON.stringify(target),
-    },
+    // __BROWSER__ and process.env.NODE_ENV; their notes are in
+    // scripts/bundle_mode.ts.
+    // target was checked at the top; process.exit there doesn't narrow it.
+    define: bundleDefines(target as BuildTarget, mode),
     // Unminified on purpose: trivial sizes, and reviewable bundles make
     // Chrome Web Store review less painful.
     minify: false,
@@ -172,6 +177,21 @@ async function buildOnce(): Promise<boolean> {
   if (!result.success) {
     for (const log of result.logs) console.error(log);
     return false;
+  }
+  // A production build that still carries a development build fails here
+  // rather than reaching the stores (#640).
+  if (mode === "production") {
+    let clean = true;
+    for (const output of result.outputs) {
+      if (output.kind === "sourcemap") continue;
+      const found = developmentMarkers(await output.text());
+      if (found.length === 0) continue;
+      clean = false;
+      console.error(
+        `${output.path.replace(`${root}/`, "")} carries development-only code:\n  ${found.join("\n  ")}`
+      );
+    }
+    if (!clean) return false;
   }
   if (!(await buildTailwind())) return false;
   const files = result.outputs
@@ -184,7 +204,7 @@ async function buildOnce(): Promise<boolean> {
     console.log(`copied static assets: ${copied.join(", ")}`);
   }
   console.log(
-    `built ${files.length} files in ${Date.now() - started}ms\n  ${files.join("\n  ")}`
+    `built ${files.length} files (${mode}) in ${Date.now() - started}ms\n  ${files.join("\n  ")}`
   );
   return true;
 }

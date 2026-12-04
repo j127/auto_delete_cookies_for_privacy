@@ -20,20 +20,20 @@ just install
 
 ## Everyday commands
 
-| Command                    | What it does                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `just dev`                 | Watch mode: rebuilds bundles into `extension/` on every change                                              |
-| `just build`               | One-shot build                                                                                              |
-| `just check`               | TypeScript type-check (no emit)                                                                             |
-| `just lint`                | ESLint over the whole repo (flat config, `eslint.config.mjs`)                                               |
-| `just test`                | Vitest suite with coverage; fails if coverage drops below the thresholds in `vitest.config.ts`              |
-| `just format`              | Prettier over the repo                                                                                      |
-| `just ci`                  | Everything the main CI job runs, in the same order; run it before you open a PR                             |
-| `just package_zip`         | Build and zip `extension/` into `builds/`                                                                   |
-| `just build_firefox`       | Build the Firefox artifact into `builds/firefox/` (generated manifest, event-page background)               |
-| `just run_firefox`         | Build, then launch Firefox via `web-ext` with the extension temporarily installed                           |
-| `just lint_firefox`        | Build, then run Mozilla's `web-ext lint` over the Firefox artifact (the same linter AMO runs on submission) |
-| `just package_zip_firefox` | Build and zip the Firefox artifact into `builds/`                                                           |
+| Command                    | What it does                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `just dev`                 | Watch mode: rebuilds bundles into `extension/` on every change, with the development builds of React and Redux Toolkit and their warnings |
+| `just build`               | One-shot production build, the kind that gets packaged; it fails if a bundle still carries a development build                            |
+| `just check`               | TypeScript type-check (no emit)                                                                                                           |
+| `just lint`                | ESLint over the whole repo (flat config, `eslint.config.mjs`)                                                                             |
+| `just test`                | Vitest suite with coverage; fails if coverage drops below the thresholds in `vitest.config.ts`                                            |
+| `just format`              | Prettier over the repo                                                                                                                    |
+| `just ci`                  | Everything the main CI job runs, in the same order; run it before you open a PR                                                           |
+| `just package_zip`         | Build and zip `extension/` into `builds/`                                                                                                 |
+| `just build_firefox`       | Build the Firefox artifact into `builds/firefox/` (generated manifest, event-page background)                                             |
+| `just run_firefox`         | Build, then launch Firefox via `web-ext` with the extension temporarily installed                                                         |
+| `just lint_firefox`        | Build, then run Mozilla's `web-ext lint` over the Firefox artifact (the same linter AMO runs on submission)                               |
+| `just package_zip_firefox` | Build and zip the Firefox artifact into `builds/`                                                                                         |
 
 To try your build: `just build`, open `brave://extensions` (or `chrome://extensions`), enable Developer Mode, "Load unpacked", select the `extension/` folder. For Firefox, `just run_firefox` launches a throwaway profile with the extension loaded; to install manually instead, `just build_firefox`, open `about:debugging#/runtime/this-firefox`, "Load Temporary Add-on", and pick any file inside `builds/firefox/`.
 
