@@ -29,6 +29,7 @@ vi.mock("@/services/permission-service", () => ({
 }));
 vi.mock("@/services/browser-action-service", () => ({
   checkIfProtected: vi.fn(async () => undefined),
+  repaintChangedTabs: vi.fn(async () => undefined),
   setGlobalIcon: vi.fn(async () => undefined),
 }));
 vi.mock("@/services/context-menu-events", () => ({

@@ -163,13 +163,102 @@ export const setGlobalIcon = async (enabled: boolean): Promise<void> => {
   }
 };
 
+/**
+ * The settings a tab's toolbar paint reads (toolbarPaint below). A store
+ * change that leaves these and the lists alone repaints no tab (#644), so
+ * a setting the paint starts to read must be added here as well; a spec
+ * checks that the two agree.
+ */
+export const TOOLBAR_SETTINGS: ReadonlyArray<SettingID> = [
+  SettingID.ACTIVE_MODE,
+  SettingID.CONTEXTUAL_IDENTITIES,
+  SettingID.KEEP_DEFAULT_ICON,
+];
+
+/**
+ * What a tab's toolbar shows, worked out from the store alone (#644), so
+ * two states can be compared tab by tab without asking the browser what it
+ * shows. While automatic cleaning is on the icon takes the color too, and
+ * keepDefault is the setting's value only where it changes that icon (a
+ * yellow or red tab), so paints that look the same compare equal.
+ */
+type ToolbarPaint = Readonly<{
+  active: boolean;
+  color: "default" | "red" | "yellow";
+  keepDefault: boolean;
+  list: string;
+}>;
+
+const toolbarPaint = (
+  state: State,
+  tab: browser.tabs.Tab,
+  cookieLength?: number
+): ToolbarPaint => {
+  const active = state.settings[SettingID.ACTIVE_MODE].value as boolean;
+  const matchedExpression = returnMatchedExpressionObject(
+    state,
+    // An incognito Chrome tab has no cookieStoreId; its rules live in
+    // the Private list (#478).
+    tabCookieStoreId(tab),
+    getHostname(tab.url || "")
+  );
+
+  let color: ToolbarPaint["color"];
+  if (matchedExpression) {
+    switch (matchedExpression.listType) {
+      case ListType.WHITE:
+        color = "default";
+        break;
+      case ListType.GREY:
+        color = "yellow";
+        break;
+      default:
+        color = "red";
+        break;
+    }
+  } else {
+    // An unlisted tab is red unless it is known to hold no cookies; the
+    // store-change repaints pass no count, so they paint it red.
+    color =
+      cookieLength !== undefined && cookieLength === 0 ? "default" : "red";
+  }
+
+  return {
+    active,
+    color,
+    keepDefault:
+      active &&
+      color !== "default" &&
+      Boolean(state.settings[SettingID.KEEP_DEFAULT_ICON].value),
+    list: matchedExpression ? matchedExpression.listType : "NO LIST",
+  };
+};
+
+const samePaint = (a: ToolbarPaint, b: ToolbarPaint): boolean =>
+  a.active === b.active &&
+  a.color === b.color &&
+  a.keepDefault === b.keepDefault &&
+  a.list === b.list;
+
+const paintToolbar = (
+  tab: browser.tabs.Tab,
+  paint: ToolbarPaint,
+  cookieLength?: number
+): void => {
+  showNumberOfCookiesInTitle(tab, { listType: paint.list, cookieLength });
+  if (paint.active) {
+    setIconColor(tab, paint.keepDefault, paint.color);
+  } else {
+    setBadgeColor(tab, paint.color);
+  }
+};
+
 // Check if the site is protected and adjust the icon and titles appropriately
 export const checkIfProtected = async (
   state: State,
   tab: browser.tabs.Tab | undefined = undefined,
   cookieLength?: number
 ): Promise<void> => {
-  const active = state.settings[SettingID.ACTIVE_MODE].value as boolean;
   let activeTabs: browser.tabs.Tab[] = [];
 
   if (tab) {
@@ -184,76 +273,37 @@ export const checkIfProtected = async (
   }
 
   activeTabs.forEach((aTab) => {
-    const matchedExpression = returnMatchedExpressionObject(
-      state,
-      // An incognito Chrome tab has no cookieStoreId; its rules live in
-      // the Private list (#478).
-      tabCookieStoreId(aTab),
-      getHostname(aTab.url || "")
-    );
+    paintToolbar(aTab, toolbarPaint(state, aTab, cookieLength), cookieLength);
+  });
+};
 
-    if (matchedExpression) {
-      showNumberOfCookiesInTitle(aTab, {
-        listType: matchedExpression.listType,
-        cookieLength,
-      });
-    } else {
-      showNumberOfCookiesInTitle(aTab, {
-        listType: "NO LIST",
-        cookieLength,
-      });
-    }
+/** Whether anything a tab's toolbar paint reads differs between a and b. */
+const toolbarInputsChanged = (a: State, b: State): boolean =>
+  a.lists !== b.lists ||
+  TOOLBAR_SETTINGS.some(
+    (id) => a.settings[id]?.value !== b.settings[id]?.value
+  );
 
-    if (matchedExpression) {
-      switch (matchedExpression.listType) {
-        case ListType.WHITE:
-          if (active) {
-            setIconColor(aTab);
-          } else {
-            setBadgeColor(aTab);
-          }
-          break;
-        case ListType.GREY:
-          if (active) {
-            setIconColor(
-              aTab,
-              state.settings[SettingID.KEEP_DEFAULT_ICON].value as boolean,
-              "yellow"
-            );
-          } else {
-            setBadgeColor(aTab, "yellow");
-          }
-          break;
-        default:
-          if (active) {
-            setIconColor(
-              aTab,
-              state.settings[SettingID.KEEP_DEFAULT_ICON].value as boolean,
-              "red"
-            );
-          } else {
-            setBadgeColor(aTab, "red");
-          }
-          break;
-      }
-    } else {
-      if (cookieLength !== undefined && cookieLength === 0) {
-        if (active) {
-          setIconColor(aTab);
-        } else {
-          setBadgeColor(aTab);
-        }
-      } else {
-        if (active) {
-          setIconColor(
-            aTab,
-            state.settings[SettingID.KEEP_DEFAULT_ICON].value as boolean,
-            "red"
-          );
-        } else {
-          setBadgeColor(aTab, "red");
-        }
-      }
-    }
+/**
+ * The repaint after a store change (#644). `before` is the state the
+ * toolbar was last repainted for. Only the normal tabs whose paint differs
+ * between it and `state` are repainted, so a keep-list change still
+ * reaches every open tab of that site, background tabs included (#263),
+ * and leaves the other tabs alone. A change to neither the lists nor
+ * TOOLBAR_SETTINGS (activity log, counters, cache, most settings) skips
+ * even the tab query. With no `before`, every tab is repainted.
+ */
+export const repaintChangedTabs = async (
+  before: State | undefined,
+  state: State
+): Promise<void> => {
+  if (before && !toolbarInputsChanged(before, state)) return;
+  const tabs = await browser.tabs.query({
+    windowType: "normal",
+  });
+  tabs.forEach((tab) => {
+    const paint = toolbarPaint(state, tab);
+    if (before && samePaint(toolbarPaint(before, tab), paint)) return;
+    paintToolbar(tab, paint);
   });
 };

@@ -104,9 +104,9 @@ const resolveExpressionPayload = (
 };
 
 // None of the expression thunks repaint the toolbar themselves. Every store
-// change already ends in SettingService.onSettingsChange, which awaits
-// checkIfProtected for the new state, so the calls the thunks used to make
-// only doubled each repaint (#438).
+// change already ends in SettingService.onSettingsChange, which awaits the
+// repaint of every tab whose toolbar the change alters (#644), so the calls
+// the thunks used to make only doubled each repaint (#438).
 export const addExpression =
   (payload: Expression) =>
   (dispatch: AppDispatch, getState: GetState): void => {
