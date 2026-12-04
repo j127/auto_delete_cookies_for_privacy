@@ -24,6 +24,7 @@ describe("CAPABILITIES", () => {
       cookieRemoveReportsMisses: false,
       storageRemovalIgnoresPartitions: false,
       storeScopedSiteDataTypes: [],
+      supportsTabUpdateFilter: false,
     });
   });
 
@@ -38,6 +39,7 @@ describe("CAPABILITIES", () => {
       cookieRemoveReportsMisses: true,
       storageRemovalIgnoresPartitions: true,
       storeScopedSiteDataTypes: ["LocalStorage", "IndexedDB"],
+      supportsTabUpdateFilter: true,
     });
   });
 });

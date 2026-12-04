@@ -95,6 +95,13 @@ export interface BrowserCapabilities {
    * per-store scoping. See siteDataWipeStore for the private store.
    */
   storeScopedSiteDataTypes: ReadonlyArray<SiteDataType>;
+  /**
+   * Whether tabs.onUpdated.addListener takes a filter naming the tab
+   * properties to report (`{ properties: [...] }`). Firefox does, and then
+   * never wakes the background for the other changes; Chrome takes no
+   * second argument (#643).
+   */
+  supportsTabUpdateFilter: boolean;
 }
 
 export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
@@ -111,6 +118,7 @@ export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
     cookieRemoveReportsMisses: false,
     storageRemovalIgnoresPartitions: false,
     storeScopedSiteDataTypes: [],
+    supportsTabUpdateFilter: false,
   },
   firefox: {
     browsingDataScoping: "hostnames",
@@ -125,6 +133,7 @@ export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
       SiteDataType.LOCALSTORAGE,
       SiteDataType.INDEXEDDB,
     ],
+    supportsTabUpdateFilter: true,
   },
 };
 

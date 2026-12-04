@@ -93,6 +93,8 @@ const { default: CarriedOpenTabs } =
 
 const messageListener = registered(onMessage);
 const updatedListener = registered(onTabUpdated);
+// Read now: clearMocks empties mock.calls before each test.
+const updatedFilter = onTabUpdated.addListener.mock.calls[0][1];
 const removedListener = registered(onTabRemoved);
 const createdListener = registered(onTabCreated);
 const { default: TabEvents } = await import("@/services/tab-events");
@@ -125,6 +127,25 @@ describe("background on Firefox for Android (#534)", () => {
   it("does not list tabs for an update that changes no address", async () => {
     await updatedListener(1, { status: "loading" }, { id: 1 });
     await new Promise((r) => setTimeout(r, 0));
+    expect(returnContainersOfOpenTabDomains).not.toHaveBeenCalled();
+  });
+
+  it("asks Firefox for only loads, navigations and discards (#643)", () => {
+    expect(updatedFilter).toEqual({
+      properties: ["status", "url", "discarded"],
+    });
+  });
+
+  it("ignores a title-only update (#643)", async () => {
+    const onTabUpdate = vi.spyOn(TabEvents, "onTabUpdate");
+    await updatedListener(
+      9,
+      { title: "Inbox (3)" },
+      { id: 9, incognito: true, status: "complete", url: "https://a.test/" }
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onTabUpdate).not.toHaveBeenCalled();
+    expect(session.privateTabIds ?? []).not.toContain(9);
     expect(returnContainersOfOpenTabDomains).not.toHaveBeenCalled();
   });
 

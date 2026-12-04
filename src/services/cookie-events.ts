@@ -22,14 +22,52 @@ import RecentCleanup from "./recent-cleanup";
 import StoreUser from "./store-user";
 import TabEvents from "./tab-events";
 
+type CookieChangeInfo = {
+  removed: boolean;
+  cookie: browser.cookies.Cookie;
+  cause: browser.cookies.OnChangedCause;
+};
+
 export default class CookieEvents extends StoreUser {
-  public static async onCookieChanged(changeInfo: {
-    removed: boolean;
-    cookie: browser.cookies.Cookie;
-    cause: browser.cookies.OnChangedCause;
-  }): Promise<void> {
+  /**
+   * How long cookie changes gather before the active tabs are looked up
+   * for them (#643). A page can set dozens of cookies while it loads, and
+   * some sites rewrite one many times a second; each change used to cost a
+   * tabs.query of its own. The badge recount that follows waits 750 ms per
+   * tab anyway (TabEvents.onTabUpdate), so this adds nothing a user sees.
+   */
+  public static readonly COALESCE_MS = 100;
+
+  /** The latest waiting change for each main domain. */
+  private static pendingChanges = new Map<string, CookieChangeInfo>();
+
+  private static flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+  public static async onCookieChanged(
+    changeInfo: CookieChangeInfo
+  ): Promise<void> {
     // Truncate cookie value (purely for debug)
     changeInfo.cookie.value = "***";
+    CookieEvents.pendingChanges.set(
+      extractMainDomain(changeInfo.cookie.domain),
+      changeInfo
+    );
+    CookieEvents.flushTimer ??= setTimeout(() => {
+      void CookieEvents.flushCookieChanges();
+    }, CookieEvents.COALESCE_MS);
+  }
+
+  /**
+   * Forces a tab update on every active tab whose site had a cookie change
+   * since the last flush, with one tabs.query for all of them. Runs
+   * COALESCE_MS after the first change of a batch.
+   */
+  public static async flushCookieChanges(): Promise<void> {
+    clearTimeout(CookieEvents.flushTimer);
+    CookieEvents.flushTimer = undefined;
+    const pending = CookieEvents.pendingChanges;
+    if (pending.size === 0) return;
+    CookieEvents.pendingChanges = new Map();
     // Get the current active tab(s)
     const tabQuery = await browser.tabs.query({
       active: true,
@@ -39,10 +77,8 @@ export default class CookieEvents extends StoreUser {
       // Tabs.id with tabs.TAB_ID_NONE do not host content tabs
       // Tabs.url is always present as we already have the 'tabs' permission.
       if (!tab.id || !tab.url) return;
-      if (
-        extractMainDomain(getHostname(tab.url)) ===
-        extractMainDomain(changeInfo.cookie.domain)
-      ) {
+      const changeInfo = pending.get(extractMainDomain(getHostname(tab.url)));
+      if (changeInfo) {
         // Force Tab Update function
         TabEvents.onTabUpdate(tab.id, { cookieChanged: changeInfo }, tab);
       }
