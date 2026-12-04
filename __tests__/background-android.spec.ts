@@ -95,7 +95,7 @@ const { default: CarriedOpenTabs } =
 const messageListener = registered(onMessage);
 const updatedListener = registered(onTabUpdated);
 // Read now: clearMocks empties mock.calls before each test.
-const updatedFilter = onTabUpdated.addListener.mock.calls[0][1];
+const updatedArgs = onTabUpdated.addListener.mock.calls[0];
 const removedListener = registered(onTabRemoved);
 const createdListener = registered(onTabCreated);
 const { default: TabEvents } = await import("@/services/tab-events");
@@ -131,10 +131,11 @@ describe("background on Firefox for Android (#534)", () => {
     expect(returnContainersOfOpenTabDomains).not.toHaveBeenCalled();
   });
 
-  it("asks Firefox for only loads, navigations and discards (#643)", () => {
-    expect(updatedFilter).toEqual({
-      properties: ["status", "url", "discarded"],
-    });
+  // Android's tabs.onUpdated takes no filter (bug 1713819); passing one
+  // would risk the throw that stops every later listener, so the listener
+  // filters changes itself (see the next test).
+  it("registers tabs.onUpdated without a filter (#643)", () => {
+    expect(updatedArgs).toHaveLength(1);
   });
 
   it("ignores a title-only update (#643)", async () => {

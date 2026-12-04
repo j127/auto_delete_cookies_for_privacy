@@ -2,7 +2,7 @@
  * Part of Auto-Delete Cookies for Privacy, a fork of Cookie AutoDelete.
  * Copyright (c) 2026 j127. Licensed under MIT (see LICENSE).
  */
-import { browserCapabilities } from "./browser-capabilities";
+import { browserCapabilities, hasWindowsApi } from "./browser-capabilities";
 
 /**
  * Which tabs.onUpdated events the background acts on (#643).
@@ -40,17 +40,35 @@ type TabUpdatedListener = (
  * Firefox drops the others before they reach the extension, so they don't
  * wake the background at all. Chrome takes no filter, so there the
  * listener returns early instead.
+ *
+ * Firefox for Android runs the same Firefox build but takes no filter
+ * either: its tabs schema declares no extra parameters for onUpdated and
+ * its implementation never reads one (bug 1713819), so the filter is only
+ * passed where the windows API shows Firefox desktop, and Android also
+ * relies on the early return. Registration runs at the top level of the
+ * background script, where a throw would stop every listener registered
+ * after it, so a browser that rejects the filter still gets the listener
+ * without it.
  */
 export const addTabUpdatedListener = (listener: TabUpdatedListener): void => {
   const handled: TabUpdatedListener = (tabId, changeInfo, tab) =>
     isHandledTabChange(changeInfo)
       ? listener(tabId, changeInfo, tab)
       : undefined;
-  if (browserCapabilities.supportsTabUpdateFilter) {
-    browser.tabs.onUpdated.addListener(handled, {
-      properties: [...TAB_UPDATE_PROPERTIES],
-    });
-  } else {
-    browser.tabs.onUpdated.addListener(handled);
+  if (browserCapabilities.supportsTabUpdateFilter && hasWindowsApi()) {
+    try {
+      browser.tabs.onUpdated.addListener(handled, {
+        properties: [...TAB_UPDATE_PROPERTIES],
+      });
+      return;
+    } catch (error) {
+      // The filter was rejected; the early return above still filters.
+      // eslint-disable-next-line no-console
+      console.warn(
+        "tabs.onUpdated filter rejected, registering without",
+        error
+      );
+    }
   }
+  browser.tabs.onUpdated.addListener(handled);
 };
