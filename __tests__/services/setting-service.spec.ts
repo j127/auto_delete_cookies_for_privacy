@@ -11,7 +11,7 @@
  * SOFTWARE.
  */
 
-import { SettingID } from "@/typings/enums";
+import { ListType, SettingID } from "@/typings/enums";
 import { when } from "jest-when";
 import { initialState } from "@/redux/state";
 // tslint:disable-next-line: import-name
@@ -19,7 +19,14 @@ import createStore from "@/redux/store";
 import * as BrowserActionService from "@/services/browser-action-service";
 import SettingService from "@/services/setting-service";
 import StoreUser from "@/services/store-user";
-import { resetSettings, updateSetting } from "@/redux/actions";
+import {
+  addActivity,
+  addExpression,
+  incrementCookieDeletedCounter,
+  resetSettings,
+  updateSetting,
+} from "@/redux/actions";
+import { ReduxConstants } from "@/typings/redux-constants";
 import ContextMenuEvents from "@/services/context-menu-events";
 
 const spyBrowserActions: JestSpyObject =
@@ -121,15 +128,18 @@ describe("SettingService", () => {
       await SettingService.onSettingsChange();
       expect(TestSettingService.getIsInitialized()).toEqual(true);
     });
-    it("should repaint the toolbar even when no setting changed", async () => {
+    it("should run the toolbar repaint but touch no tab when nothing it shows changed", async () => {
       // #438: this is the one repaint for every store change, keep-list
       // changes included, now that the expression thunks no longer repaint
-      // on their own.
+      // on their own. Since #644 it repaints only the tabs the change
+      // alters, here none.
       await SettingService.onSettingsChange();
-      expect(spyBrowserActions.checkIfProtected).toHaveBeenCalledTimes(1);
-      expect(spyBrowserActions.checkIfProtected).toHaveBeenCalledWith(
+      expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledTimes(1);
+      expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledWith(
+        store.getState(),
         store.getState()
       );
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
     });
     // Site-data types now default ON, so each transition test must first
     // switch its type off (and let onSettingsChange observe that) before the
@@ -252,6 +262,166 @@ describe("SettingService", () => {
       TestStore.changeSetting(SettingID.CONTEXT_MENUS, true);
       await SettingService.onSettingsChange();
       expect(TestContextMenus.isInit()).toEqual(true);
+    });
+  });
+
+  // #644: every dispatch used to repaint every open tab's toolbar, about
+  // four browser calls per tab, twice per cleanup.
+  describe("toolbar repaint after store changes", () => {
+    const tabAt = (id: number, url: string): browser.tabs.Tab => ({
+      ...defaultTab,
+      active: id === 1,
+      id,
+      url,
+    });
+    const keptTab = tabAt(1, "https://domain.com");
+    const keptBackgroundTab = tabAt(2, "https://domain.com/page");
+    const otherTab = tabAt(3, "https://example.com");
+
+    const rule = (expression: string, listType: ListType): Expression => ({
+      expression,
+      listType,
+      storeId: "default",
+    });
+
+    // The repaint fires its title paints without awaiting them.
+    const flushPromises = (): Promise<void> =>
+      new Promise((resolve) => setImmediate(resolve));
+
+    const titleOf = (tabId: number): string | undefined =>
+      global.browser.action.setTitle.mock.calls
+        .filter(([details]) => details.tabId === tabId)
+        .map(([details]) => details.title as string)
+        .pop();
+
+    const toolbarCalls = () =>
+      [
+        global.browser.action.getTitle,
+        global.browser.action.setTitle,
+        global.browser.action.setIcon,
+        global.browser.action.setBadgeBackgroundColor,
+      ].flatMap((fn) => fn.mock.calls);
+
+    beforeEach(() => {
+      when(global.browser.tabs.query)
+        .calledWith({ windowType: "normal" })
+        .mockResolvedValue([keptTab, keptBackgroundTab, otherTab] as never);
+    });
+
+    afterEach(() => {
+      store.dispatch({ type: ReduxConstants.RESET_ALL });
+    });
+
+    it("should touch no tab for a cleanup's counter and activity-log changes", async () => {
+      // The two dispatches of every cleanup that removes something, and a
+      // setting the toolbar doesn't show.
+      store.dispatch(incrementCookieDeletedCounter(2));
+      await SettingService.onSettingsChange();
+      store.dispatch(
+        addActivity({
+          dateTime: "2026-12-04T10:00:00.000Z",
+          recentlyCleaned: 2,
+          siteDataCleaned: false,
+          storeIds: { default: [] },
+        })
+      );
+      await SettingService.onSettingsChange();
+      TestStore.changeSetting(SettingID.NOTIFY_DURATION, 4);
+      await SettingService.onSettingsChange();
+      await flushPromises();
+      expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledTimes(3);
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
+      expect(toolbarCalls()).toEqual([]);
+    });
+
+    it("should repaint every open tab of a site kept from the popup, and no other tab", async () => {
+      // #263 and #438: the background tab of the kept site follows too.
+      store.dispatch(addExpression(rule("domain.com", ListType.WHITE)));
+      await SettingService.onSettingsChange();
+      await flushPromises();
+      expect(titleOf(1)).toContain("[WHITE]");
+      expect(titleOf(2)).toContain("[WHITE]");
+      expect(toolbarCalls().filter(([details]) => details.tabId === 3)).toEqual(
+        []
+      );
+    });
+
+    it("should share one repaint between the changes of one burst", async () => {
+      store.dispatch(addExpression(rule("domain.com", ListType.WHITE)));
+      const first = SettingService.onSettingsChange();
+      store.dispatch(addExpression(rule("example.com", ListType.GREY)));
+      const second = SettingService.onSettingsChange();
+      await Promise.all([first, second]);
+      await flushPromises();
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(1);
+      expect(titleOf(1)).toContain("[WHITE]");
+      expect(titleOf(3)).toContain("[GREY]");
+    });
+
+    it("should queue one repaint behind a running one for the changes made meanwhile", async () => {
+      let releaseQuery: (tabs: browser.tabs.Tab[]) => void = () => undefined;
+      global.browser.tabs.query.mockImplementationOnce(
+        () =>
+          new Promise<browser.tabs.Tab[]>((resolve) => {
+            releaseQuery = resolve;
+          })
+      );
+      store.dispatch(addExpression(rule("domain.com", ListType.WHITE)));
+      const first = SettingService.onSettingsChange();
+      await flushPromises();
+      // The first repaint is waiting for its tab list.
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(1);
+      store.dispatch(addExpression(rule("example.com", ListType.GREY)));
+      const second = SettingService.onSettingsChange();
+      store.dispatch(addExpression(rule("other.org", ListType.WHITE)));
+      const third = SettingService.onSettingsChange();
+      releaseQuery([keptTab, keptBackgroundTab, otherTab]);
+      await Promise.all([first, second, third]);
+      await flushPromises();
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(2);
+      expect(titleOf(1)).toContain("[WHITE]");
+      expect(titleOf(3)).toContain("[GREY]");
+      // The second repaint compared with what the first one painted, so
+      // the domain.com tabs were painted once.
+      expect(
+        global.browser.action.setTitle.mock.calls.filter(
+          ([details]) => details.tabId === 1
+        )
+      ).toHaveLength(1);
+    });
+
+    it("should repaint every tab after automatic cleaning goes off and on again in one burst", async () => {
+      // setGlobalIcon puts the plain icon on every tab, so a red tab must be
+      // painted red again even though the last state it was painted for
+      // was red too.
+      TestStore.changeSetting(SettingID.ACTIVE_MODE, true);
+      await SettingService.onSettingsChange();
+      await flushPromises();
+      global.browser.action.setIcon.mockClear();
+      TestStore.changeSetting(SettingID.ACTIVE_MODE, false);
+      const off = SettingService.onSettingsChange();
+      TestStore.changeSetting(SettingID.ACTIVE_MODE, true);
+      const on = SettingService.onSettingsChange();
+      await Promise.all([off, on]);
+      await flushPromises();
+      const lastIcon = global.browser.action.setIcon.mock.calls
+        .filter(([details]) => details.tabId === 3)
+        .map(([details]) => details.path[48])
+        .pop();
+      expect(lastIcon).toBe("/icons/icon_48_red.png");
+    });
+
+    it("should repaint every tab after a repaint failed", async () => {
+      global.browser.tabs.query.mockRejectedValueOnce(new Error("boom"));
+      store.dispatch(addExpression(rule("domain.com", ListType.WHITE)));
+      await expect(SettingService.onSettingsChange()).rejects.toThrow("boom");
+      store.dispatch(addExpression(rule("example.com", ListType.GREY)));
+      await SettingService.onSettingsChange();
+      await flushPromises();
+      // The domain.com tabs missed their repaint, so this one covers them.
+      expect(titleOf(1)).toContain("[WHITE]");
+      expect(titleOf(2)).toContain("[WHITE]");
+      expect(titleOf(3)).toContain("[GREY]");
     });
   });
 });

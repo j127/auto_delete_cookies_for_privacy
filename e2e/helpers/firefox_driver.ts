@@ -804,3 +804,89 @@ export const waitUntil = async (
     await new Promise((r) => setTimeout(r, intervalMs));
   }
 };
+
+/** The steps stopBackgroundWith drives; injected so the loop is testable. */
+export interface StopBackgroundSteps {
+  /**
+   * Asks Firefox to stop the background if it is running, and returns the
+   * state right after.
+   */
+  terminate: () => Promise<string>;
+  /** Reads the background state without waking the background. */
+  readState: () => Promise<string>;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+}
+
+export interface StopBackgroundResult {
+  /** The last state read: "stopped" on success. */
+  state: string;
+  /** How many times the stop was asked for. */
+  attempts: number;
+}
+
+/**
+ * Asks for the stop until the background state reads "stopped", or the
+ * timeout elapses. A single call is not enough (#615): Firefox's
+ * extension.terminateBackground() returns without stopping, leaving the
+ * state "running", when a background event listener call is still in
+ * flight (it only resets the idle timer and forgets those calls), and an
+ * event arriving while the background is "suspending" cancels the stop.
+ * A cookie change or tab event from the previous step is enough. A
+ * "suspending" or "starting" state is waited out, and a "running" one is
+ * asked to stop again.
+ */
+export const stopBackgroundWith = async (
+  steps: StopBackgroundSteps,
+  timeoutMs = 15000,
+  intervalMs = 500
+): Promise<StopBackgroundResult> => {
+  const deadline = steps.now() + timeoutMs;
+  let attempts = 1;
+  let state = await steps.terminate();
+  for (;;) {
+    if (state === "stopped" || steps.now() > deadline) {
+      return { state, attempts };
+    }
+    await steps.sleep(intervalMs);
+    state = await steps.readState();
+    if (state === "running") {
+      attempts += 1;
+      state = await steps.terminate();
+    }
+  }
+};
+
+/**
+ * Stops the extension's event page the way about:debugging's "Terminate
+ * background script" does (Extension.terminateBackground in chrome
+ * context), retrying until it is stopped; see stopBackgroundWith. Reading
+ * the state from chrome context does not wake the background.
+ */
+export const stopBackground = (
+  session: FirefoxSession,
+  timeoutMs = 15000
+): Promise<StopBackgroundResult> =>
+  stopBackgroundWith(
+    {
+      terminate: async () =>
+        (await inChrome(
+          session,
+          `const extension = WebExtensionPolicy.getByID(args[0]).extension;
+           if (extension.backgroundState === "running") {
+             await extension.terminateBackground();
+           }
+           return extension.backgroundState;`,
+          FIREFOX_ADDON_ID
+        )) as string,
+      readState: async () =>
+        (await inChrome(
+          session,
+          `return WebExtensionPolicy.getByID(args[0]).extension.backgroundState;`,
+          FIREFOX_ADDON_ID
+        )) as string,
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      now: () => Date.now(),
+    },
+    timeoutMs
+  );

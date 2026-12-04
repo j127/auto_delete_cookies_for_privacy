@@ -14,6 +14,11 @@
  * Also guards the download retry added for #398: GitHub's release
  * download returned a 504 once and failed the whole e2e-firefox job,
  * because the binary is fetched once per run before the first spec file.
+ *
+ * And guards the event-page stop retry added for #615: one
+ * terminateBackground() call left the state "running" on Firefox ESR,
+ * because Firefox skips the stop while a background listener call is in
+ * flight.
  */
 
 import {
@@ -29,6 +34,8 @@ import {
   PINNED_GECKODRIVER_VERSION,
   privateAddonInstallBody,
   SCRIPT_ERROR_STACK_FRAMES,
+  StopBackgroundSteps,
+  stopBackgroundWith,
 } from "../../e2e/helpers/firefox_driver";
 
 /**
@@ -285,5 +292,80 @@ describe("isInstallReloadLeftover", () => {
         reloaded
       )
     ).toBe(false);
+  });
+});
+
+describe("stopBackgroundWith", () => {
+  /**
+   * Fake steps: terminate() and readState() return the next scripted
+   * state, and sleep() advances a fake clock.
+   */
+  const scripted = (
+    terminates: string[],
+    reads: string[] = []
+  ): StopBackgroundSteps & { calls: string[]; clock: { t: number } } => {
+    const calls: string[] = [];
+    const clock = { t: 0 };
+    return {
+      calls,
+      clock,
+      terminate: async () => {
+        calls.push("terminate");
+        return terminates.shift() ?? "running";
+      },
+      readState: async () => {
+        calls.push("read");
+        return reads.shift() ?? "running";
+      },
+      sleep: async (ms) => {
+        clock.t += ms;
+      },
+      now: () => clock.t,
+    };
+  };
+
+  it("asks once when the first stop takes", async () => {
+    const steps = scripted(["stopped"]);
+    expect(await stopBackgroundWith(steps)).toEqual({
+      state: "stopped",
+      attempts: 1,
+    });
+    expect(steps.calls).toEqual(["terminate"]);
+  });
+
+  it("asks again when the stop was skipped and the state still reads running", async () => {
+    const steps = scripted(["running", "stopped"], ["running"]);
+    expect(await stopBackgroundWith(steps)).toEqual({
+      state: "stopped",
+      attempts: 2,
+    });
+    expect(steps.calls).toEqual(["terminate", "read", "terminate"]);
+  });
+
+  it("waits out a suspending background without asking again", async () => {
+    const steps = scripted(["suspending"], ["suspending", "stopped"]);
+    expect(await stopBackgroundWith(steps)).toEqual({
+      state: "stopped",
+      attempts: 1,
+    });
+    expect(steps.calls).toEqual(["terminate", "read", "read"]);
+  });
+
+  it("asks again once a starting background is running", async () => {
+    const steps = scripted(["starting", "stopped"], ["starting", "running"]);
+    expect(await stopBackgroundWith(steps)).toEqual({
+      state: "stopped",
+      attempts: 2,
+    });
+    expect(steps.calls).toEqual(["terminate", "read", "read", "terminate"]);
+  });
+
+  it("gives up with the last state once the timeout elapses", async () => {
+    const steps = scripted([]);
+    const result = await stopBackgroundWith(steps, 2000, 500);
+    expect(result.state).toBe("running");
+    // One ask at t=0, then one per 500 ms poll until past 2000 ms.
+    expect(result.attempts).toBe(6);
+    expect(steps.clock.t).toBe(2500);
   });
 });

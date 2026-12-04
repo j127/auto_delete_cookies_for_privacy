@@ -18,17 +18,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   closeTab,
   FirefoxSession,
-  inChrome,
   inProbe,
   launchFirefox,
   openTab,
   probe,
   setBoolPref,
+  stopBackground,
   stopGeckodriver,
   waitUntil,
 } from "../helpers/firefox_driver";
 import { FixtureServer, startFixtureServer } from "../helpers/fixture_server";
-import { FIREFOX_ADDON_ID } from "../../scripts/firefox_manifest";
 
 interface ProbeCookie {
   name: string;
@@ -90,14 +89,11 @@ const backgroundOrigin = async (): Promise<number> =>
  */
 const restartBackground = async (): Promise<void> => {
   const before = await backgroundOrigin();
-  const stateAfterStop = await inChrome(
-    session,
-    `const extension = WebExtensionPolicy.getByID(args[0]).extension;
-     await extension.terminateBackground();
-     return extension.backgroundState;`,
-    FIREFOX_ADDON_ID
-  );
-  expect(stateAfterStop).toBe("stopped");
+  const stop = await stopBackground(session);
+  if (stop.attempts > 1) {
+    console.log("row16 stop needed", stop.attempts, "attempts");
+  }
+  expect(stop.state).toBe("stopped");
   let after = before;
   const restarted = await waitUntil(async () => {
     after = await backgroundOrigin();

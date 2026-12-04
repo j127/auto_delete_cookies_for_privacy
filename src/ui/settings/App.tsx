@@ -74,7 +74,7 @@ const App: React.FunctionComponent = () => {
         <div className="navbar-start w-auto min-w-0 flex-1 gap-1">
           <label
             htmlFor="settings-drawer"
-            className="btn btn-ghost drawer-button lg:hidden"
+            className="drawer-button btn btn-ghost lg:hidden"
             aria-label={browser.i18n.getMessage("menuText")}
           >
             <Icon size="lg" name="bars" />

@@ -21,7 +21,7 @@ import {
   siteDataToRemovalTypes,
   SITEDATATYPES,
 } from "./libs";
-import { checkIfProtected, setGlobalIcon } from "./browser-action-service";
+import { repaintChangedTabs, setGlobalIcon } from "./browser-action-service";
 import ContextMenuEvents from "./context-menu-events";
 import PauseService, { RESUME_NEVER } from "./pause-service";
 import { ReduxConstants } from "@/typings/redux-constants";
@@ -29,6 +29,9 @@ import { ReduxConstants } from "@/typings/redux-constants";
 export default class SettingService extends StoreUser {
   public static init(): void {
     SettingService.current = StoreUser.store.getState().settings;
+    // background.init repaints every tab right after this, so the next
+    // store change only has to repaint what it alters (#644).
+    SettingService.paintedFor = StoreUser.store.getState();
     SettingService.isInitialized = true;
   }
 
@@ -129,6 +132,10 @@ export default class SettingService extends StoreUser {
         });
       }
       await setGlobalIcon(active);
+      // setGlobalIcon just put the plain or the grey icon on every tab, so
+      // the next repaint has to cover every tab, not only the ones whose
+      // paint changed (#644).
+      SettingService.paintedFor = undefined;
       ContextMenuEvents.updateMenuItemCheckbox(
         ContextMenuEvents.MenuID.ACTIVE_MODE,
         active
@@ -168,10 +175,39 @@ export default class SettingService extends StoreUser {
 
     // The one toolbar repaint for every store change, keep-list changes
     // included: the expression thunks no longer repaint on their own (#438).
-    await checkIfProtected(StoreUser.store.getState());
+    // It repaints only the tabs whose toolbar the change alters, so an
+    // activity-log, counter or cache change touches none, and a burst of
+    // changes shares one repaint (#644).
+    await SettingService.repaintToolbar();
 
     // Validate Settings Again
     StoreUser.store.dispatch(validateSettings());
+  }
+
+  /**
+   * Runs the store-change repaint (#644). Repaints run one at a time: a
+   * request made while one is queued joins it, and a request made while
+   * one runs queues a single repaint behind it, which reads the store as
+   * it stands when it starts. Each compares that state with the one the
+   * repaint before it painted.
+   */
+  protected static repaintToolbar(): Promise<void> {
+    if (SettingService.queuedRepaint) return SettingService.queuedRepaint;
+    const repaint = SettingService.lastRepaint.then(() => {
+      SettingService.queuedRepaint = undefined;
+      const before = SettingService.paintedFor;
+      const state = StoreUser.store.getState();
+      SettingService.paintedFor = state;
+      return repaintChangedTabs(before, state);
+    });
+    SettingService.queuedRepaint = repaint;
+    // A failed repaint must not stall the ones after it (its callers still
+    // see the error). It may have left tabs unpainted, so the next one
+    // covers every tab.
+    SettingService.lastRepaint = repaint.catch(() => {
+      SettingService.paintedFor = undefined;
+    });
+    return repaint;
   }
 
   private static getCurrent(s: SettingID): boolean | number | string {
@@ -207,4 +243,13 @@ export default class SettingService extends StoreUser {
   protected static current: MapToSettingObject;
   protected static delaySave = false;
   protected static isInitialized = false;
+  /**
+   * The state the last store-change repaint painted, or undefined when the
+   * next one must repaint every tab (#644).
+   */
+  protected static paintedFor: State | undefined;
+  /** A store-change repaint that has not started yet, for others to join. */
+  protected static queuedRepaint: Promise<void> | undefined;
+  /** The latest store-change repaint; the next one starts after it. */
+  protected static lastRepaint: Promise<void> = Promise.resolve();
 }
