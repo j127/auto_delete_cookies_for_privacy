@@ -13,10 +13,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   FirefoxSession,
-  inChrome,
   inProbe,
   launchFirefox,
   probe,
+  stopBackground,
   stopGeckodriver,
   waitUntil,
 } from "../helpers/firefox_driver";
@@ -31,7 +31,6 @@ import {
   type SyncMetaSeen,
 } from "../helpers/sync_fixture";
 import { SYNCED_SETTINGS } from "@/services/sync-snapshot";
-import { FIREFOX_ADDON_ID } from "../../scripts/firefox_manifest";
 
 let session: FirefoxSession;
 
@@ -162,14 +161,7 @@ describe("keep-list sync (#587, row 23)", () => {
 
   it("wakes a stopped background for another device's change", async () => {
     // Stopped the way about:debugging's "Terminate background script" does.
-    const stopped = await inChrome(
-      session,
-      `const extension = WebExtensionPolicy.getByID(args[0]).extension;
-       await extension.terminateBackground();
-       return extension.backgroundState;`,
-      FIREFOX_ADDON_ID
-    );
-    expect(stopped).toBe("stopped");
+    expect((await stopBackground(session)).state).toBe("stopped");
 
     await writeAsOtherDevice(
       otherDeviceItems(
