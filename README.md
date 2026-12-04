@@ -71,8 +71,8 @@ If anything doesn't work or you have feature requests, please [create an issue](
 Requirements: [Bun](https://bun.sh/), [Node.js](https://nodejs.org/) and [just](https://github.com/casey/just). The exact Bun version and the Node line are set in [.tool-versions](.tool-versions); [CONTRIBUTING.md](CONTRIBUTING.md) explains how to install them.
 
 - `just install` - Install all dependencies
-- `just dev` - Watch mode: rebuilds bundles into `/extension` on change
-- `just build` - One-shot build
+- `just dev` - Watch mode: rebuilds bundles into `/extension` on change, with the development builds of React and Redux Toolkit
+- `just build` - One-shot production build
 - `just check` - Type-check
 - `just lint` - Lint
 - `just test` - Run the test suite
