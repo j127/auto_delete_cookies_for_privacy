@@ -6,8 +6,9 @@
 /**
  * Matrix row 19: toolbar repaint after a keep-list change. Since #438 the
  * only repaint is the store subscriber, SettingService.onSettingsChange
- * awaiting checkIfProtected after every store change, which unit specs
- * cannot watch end to end. Each keep-list action goes through the live
+ * awaiting the repaint after every store change, which since #644 paints
+ * only the tabs whose toolbar the change alters. Unit specs cannot watch
+ * that end to end. Each keep-list action goes through the live
  * store bridge from the probe tab, exactly as the popup and the settings
  * page send it, and the site tab's per-tab toolbar title must follow
  * (#441).

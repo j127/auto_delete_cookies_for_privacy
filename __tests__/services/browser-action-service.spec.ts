@@ -1,9 +1,11 @@
 import { initialState } from "@/redux/state";
 import {
   checkIfProtected,
+  repaintChangedTabs,
   setGlobalIcon,
   showNumberOfCookiesInIcon,
   showNumberOfCookiesInTitle,
+  TOOLBAR_SETTINGS,
 } from "@/services/browser-action-service";
 import { ListType, SettingID } from "@/typings/enums";
 
@@ -497,6 +499,254 @@ describe("BrowserActionService", () => {
         tabId: 1,
         title: "ADCP 1.0.0 [GREY] (2)",
       });
+    });
+  });
+
+  // #644: the repaint after a store change touches only the tabs whose
+  // toolbar the change alters, and none for a change the toolbar doesn't
+  // show (a cleanup's counter and activity-log updates, most settings).
+  describe("repaintChangedTabs()", () => {
+    const tabAt = (
+      id: number,
+      url: string,
+      more: Partial<browser.tabs.Tab> = {}
+    ): browser.tabs.Tab => ({
+      ...defaultTab,
+      active: id === 1,
+      id,
+      url,
+      ...more,
+    });
+    const keptTab = tabAt(1, "https://domain.com");
+    const keptBackgroundTab = tabAt(2, "https://domain.com/page");
+    const otherTab = tabAt(3, "https://example.com");
+    const whiteTab = tabAt(4, "https://white.com");
+    const containerTab = tabAt(5, "https://domain.com", {
+      cookieStoreId: "firefox-container-1",
+    });
+    const whiteRule: Expression = {
+      expression: "white.com",
+      listType: ListType.WHITE,
+      storeId: "default",
+    };
+
+    const withSetting = (
+      state: State,
+      name: SettingID,
+      value: boolean | number | string
+    ): State => ({
+      ...state,
+      settings: { ...state.settings, [name]: { name, value } },
+    });
+
+    /** Ids of the tabs any toolbar call went to, in order, once each. */
+    const touchedTabIds = (): number[] =>
+      [
+        ...new Set(
+          [
+            global.browser.action.getTitle,
+            global.browser.action.setTitle,
+            global.browser.action.setIcon,
+            global.browser.action.setBadgeBackgroundColor,
+          ]
+            .flatMap((fn) => fn.mock.calls)
+            .map(([details]) => details.tabId as number)
+        ),
+      ].sort((a, b) => a - b);
+
+    beforeEach(() => {
+      global.browser.tabs.query.mockResolvedValue([
+        keptTab,
+        keptBackgroundTab,
+        otherTab,
+      ]);
+    });
+
+    it("queries no tab for a change the toolbar doesn't show", async () => {
+      const before = buildState({
+        lists: { default: [expressionFor(ListType.WHITE)] },
+      });
+      const after: State = {
+        ...withSetting(before, SettingID.NOTIFY_DURATION, 4),
+        activityLog: [
+          {
+            dateTime: "2026-12-04T10:00:00.000Z",
+            recentlyCleaned: 2,
+            siteDataCleaned: false,
+            storeIds: { default: [] },
+          },
+        ],
+        cache: { browserDetect: "firefox" },
+        cookieDeletedCounterSession: 2,
+        cookieDeletedCounterTotal: 2,
+      };
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
+      expect(touchedTabIds()).toEqual([]);
+    });
+
+    it("repaints every open tab of a site that was just kept, and no other tab", async () => {
+      // #263: background tabs of the kept site follow, not only the
+      // active one.
+      const before = buildState();
+      const after = buildState({
+        lists: { default: [expressionFor(ListType.WHITE)] },
+      });
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      expect(touchedTabIds()).toEqual([1, 2]);
+      for (const tabId of [1, 2]) {
+        expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+          tabId,
+          title: "ADCP 1.0.0 [WHITE] (0)",
+        });
+        expect(global.browser.action.setIcon).toHaveBeenCalledWith({
+          path: { 48: "/icons/icon_48.png" },
+          tabId,
+        });
+      }
+    });
+
+    it("repaints a site's tabs red when its rule is removed, and no other tab", async () => {
+      const before = buildState({
+        lists: { default: [expressionFor(ListType.WHITE)] },
+      });
+      const after = buildState();
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      expect(touchedTabIds()).toEqual([1, 2]);
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 2,
+        title: "ADCP 1.0.0 [NO LIST] (0)",
+      });
+      expect(global.browser.action.setIcon).toHaveBeenCalledWith({
+        path: { 48: "/icons/icon_48_red.png" },
+        tabId: 2,
+      });
+    });
+
+    it("keeps the cookie count the title already shows", async () => {
+      global.browser.action.getTitle.mockResolvedValue(
+        "ADCP 1.0.0 [NO LIST] (7)"
+      );
+      await repaintChangedTabs(
+        buildState(),
+        buildState({ lists: { default: [expressionFor(ListType.GREY)] } })
+      );
+      await flushPromises();
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 1,
+        title: "ADCP 1.0.0 [GREY] (7)",
+      });
+    });
+
+    it("repaints only the tabs whose icon keepDefaultIcon changes", async () => {
+      global.browser.tabs.query.mockResolvedValue([
+        keptTab,
+        otherTab,
+        whiteTab,
+      ]);
+      const lists = { default: [expressionFor(ListType.GREY), whiteRule] };
+      const before = buildState({ keepDefaultIcon: false, lists });
+      const after = buildState({ keepDefaultIcon: true, lists });
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      // The yellow and the red tab go back to the plain icon; the kept
+      // white.com tab had it already.
+      expect(touchedTabIds()).toEqual([1, 3]);
+      expect(global.browser.action.setIcon).toHaveBeenCalledWith({
+        path: { 48: "/icons/icon_48.png" },
+        tabId: 1,
+      });
+      expect(
+        global.browser.action.setBadgeBackgroundColor
+      ).toHaveBeenCalledWith({ color: "#e6a32e", tabId: 1 });
+      expect(
+        global.browser.action.setBadgeBackgroundColor
+      ).toHaveBeenCalledWith({ color: "red", tabId: 3 });
+    });
+
+    it("repaints every tab when automatic cleaning is switched off", async () => {
+      const before = buildState({ active: true });
+      const after = buildState({ active: false });
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      expect(touchedTabIds()).toEqual([1, 2, 3]);
+      // Off, only the badge takes the color (setGlobalIcon greys the icon).
+      expect(global.browser.action.setIcon).not.toHaveBeenCalled();
+      expect(
+        global.browser.action.setBadgeBackgroundColor
+      ).toHaveBeenCalledWith({ color: "red", tabId: 3 });
+    });
+
+    it("repaints a container tab when the containers setting changes", async () => {
+      global.browser.tabs.query.mockResolvedValue([keptTab, containerTab]);
+      const lists = { default: [expressionFor(ListType.WHITE)] };
+      const before = withSetting(
+        buildState({ lists }),
+        SettingID.CONTEXTUAL_IDENTITIES,
+        false
+      );
+      const after = withSetting(before, SettingID.CONTEXTUAL_IDENTITIES, true);
+      await repaintChangedTabs(before, after);
+      await flushPromises();
+      // The container's own list is empty, so its tab loses the rule it
+      // had from the default list while containers were off.
+      expect(touchedTabIds()).toEqual([5]);
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 5,
+        title: "ADCP 1.0.0 [NO LIST] (0)",
+      });
+    });
+
+    it("repaints every tab when the state it was painted for is unknown", async () => {
+      await repaintChangedTabs(undefined, buildState());
+      await flushPromises();
+      expect(touchedTabIds()).toEqual([1, 2, 3]);
+    });
+
+    it("lists in TOOLBAR_SETTINGS exactly the settings a tab's paint reads", async () => {
+      // A setting the paint reads but TOOLBAR_SETTINGS leaves out would
+      // never repaint the toolbar when it changes.
+      const readSettings = new Set<string>();
+      const readKeys = new Set<string>();
+      const tracked = (state: State): State => {
+        const settings = new Proxy(state.settings, {
+          get: (target, key, receiver) => {
+            if (typeof key === "string") readSettings.add(key);
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        return new Proxy(state, {
+          get: (target, key, receiver) => {
+            if (typeof key === "string") readKeys.add(key);
+            return key === "settings"
+              ? settings
+              : Reflect.get(target, key, receiver);
+          },
+        });
+      };
+      const lists = { default: [expressionFor(ListType.GREY), whiteRule] };
+      const tabs = [keptTab, otherTab, whiteTab, containerTab];
+      for (const active of [true, false]) {
+        for (const keepDefaultIcon of [true, false]) {
+          const state = tracked(buildState({ active, keepDefaultIcon, lists }));
+          for (const cookieLength of [undefined, 0, 3]) {
+            for (const tab of tabs) {
+              await checkIfProtected(state, tab, cookieLength);
+            }
+          }
+          global.browser.tabs.query.mockResolvedValue(tabs);
+          await repaintChangedTabs(
+            tracked(buildState({ active: !active, keepDefaultIcon, lists })),
+            state
+          );
+        }
+      }
+      await flushPromises();
+      expect([...readSettings].sort()).toEqual([...TOOLBAR_SETTINGS].sort());
+      expect([...readKeys].sort()).toEqual(["lists", "settings"]);
     });
   });
 

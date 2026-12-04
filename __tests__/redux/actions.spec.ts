@@ -348,8 +348,9 @@ describe("Actions", () => {
   });
 
   // #438: SettingService.onSettingsChange, subscribed to the store, repaints
-  // the toolbar after every store change. The thunks used to repaint as well,
-  // so every keep-list change painted every tab twice.
+  // the toolbar after every store change (since #644 only on the tabs the
+  // change alters). The thunks used to repaint as well, so every keep-list
+  // change painted every tab twice.
   describe("toolbar repaint", () => {
     it("should be left to the store subscriber by every expression thunk", () => {
       const { dispatch, getState } = makeThunkArgs(initialState);

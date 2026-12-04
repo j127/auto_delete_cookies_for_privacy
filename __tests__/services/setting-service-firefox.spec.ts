@@ -25,8 +25,9 @@ StoreUser.init(store);
 
 describe("SettingService enable-time wipe on Firefox", () => {
   beforeEach(() => {
-    // onSettingsChange ends in the real checkIfProtected (no static spies
-    // bind to this dynamically imported graph); give it an empty tab set.
+    // onSettingsChange ends in the real toolbar repaint, repaintChangedTabs
+    // (no static spies bind to this dynamically imported graph); give it an
+    // empty tab set should a change make it query the tabs.
     global.browser.tabs.query.mockResolvedValue([] as never);
     store.dispatch({ type: ReduxConstants.RESET_SETTINGS });
     SettingService.init();
