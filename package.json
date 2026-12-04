@@ -30,7 +30,6 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/bun": "1.4.5",
-    "@types/jest-when": "^3.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/selenium-webdriver": "4.35.7",
