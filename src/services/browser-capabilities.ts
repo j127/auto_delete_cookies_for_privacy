@@ -99,7 +99,9 @@ export interface BrowserCapabilities {
    * Whether tabs.onUpdated.addListener takes a filter naming the tab
    * properties to report (`{ properties: [...] }`). Firefox does, and then
    * never wakes the background for the other changes; Chrome takes no
-   * second argument (#643).
+   * second argument (#643). Firefox for Android, which runs the Firefox
+   * build, ignores or rejects it (bug 1713819), so addTabUpdatedListener
+   * also checks hasWindowsApi() before passing it.
    */
   supportsTabUpdateFilter: boolean;
 }
