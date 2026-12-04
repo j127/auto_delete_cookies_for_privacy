@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.4.2",
+      "notes": [
+        "The extension uses much less CPU when many tabs are open. It no longer recounts a tab's cookies when only the tab's title or icon changes (a chat or mail tab updating its unread count, for example), and after a cleanup or settings change it repaints only the toolbar buttons whose state changed, not every tab's. Before, with a few hundred busy tabs open in Firefox, either could take close to half a CPU core.",
+        "The extension now ships the production builds of the libraries it uses. Before, it carried their development builds, which checked the extension's whole saved state on every change and made the popup and settings page load about 40% more code.",
+        "The Public Suffix List used to tell sites apart was updated: customer sites on about 70 more hosting and app platforms are now cleaned separately, and four retired domains (aliases121.com, oya.to, imagine.diy and imagine-proxy.work) are no longer split per site.",
+        "Internal: dependency updates, including Bun 1.4.5 and a newer interface library and test tooling, and a steadier Firefox end-to-end test."
+      ]
+    },
+    {
       "version": "1.4.1",
       "notes": [
         "The popup no longer gets narrower while you type in the cookie filter. Before, filtering out a long cookie name made the popup shrink under your typing.",
