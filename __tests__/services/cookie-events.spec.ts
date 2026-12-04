@@ -69,12 +69,29 @@ describe("CookieEvents", () => {
   describe("onCookieChanged()", () => {
     const spyTabUpdate = jest.spyOn(TabEvents, "onTabUpdate");
 
+    // Changes gather for COALESCE_MS before one tabs.query serves them all
+    // (#643); flushing by hand keeps these tests synchronous.
+    afterEach(async () => {
+      await CookieEvents.flushCookieChanges();
+      vi.useRealTimers();
+    });
+
+    // The two tabs the suite starts with; some tests above replace them.
+    const showDomainAndExample = () =>
+      when(global.browser.tabs.query)
+        .calledWith({ active: true, windowType: "normal" })
+        .mockResolvedValue([
+          defaultTab,
+          { ...defaultTab, url: "https://example.com" },
+        ] as never);
+
     it("should do nothing if cookie is not part of any active tabs", async () => {
       await CookieEvents.onCookieChanged({
         removed: false,
         cookie: { ...defaultCookie, domain: "1.1.1.1" },
         cause: "overwrite",
       });
+      await CookieEvents.flushCookieChanges();
       expect(spyTabUpdate).not.toHaveBeenCalled();
     });
 
@@ -84,6 +101,7 @@ describe("CookieEvents", () => {
         cookie: defaultCookie,
         cause: "overwrite",
       });
+      await CookieEvents.flushCookieChanges();
       expect(spyTabUpdate).toHaveBeenCalledTimes(1);
       expect(spyTabUpdate.mock.calls[0][1].cookieChanged).toHaveProperty(
         "cookie.value",
@@ -100,6 +118,7 @@ describe("CookieEvents", () => {
         cookie: defaultCookie,
         cause: "overwrite",
       });
+      await CookieEvents.flushCookieChanges();
       expect(spyLib.getHostname).not.toHaveBeenCalled();
     });
 
@@ -112,7 +131,77 @@ describe("CookieEvents", () => {
         cookie: defaultCookie,
         cause: "overwrite",
       });
+      await CookieEvents.flushCookieChanges();
       expect(spyLib.getHostname).not.toHaveBeenCalled();
+    });
+
+    it("looks the active tabs up once for a burst of changes", async () => {
+      showDomainAndExample();
+      for (const name of ["a", "b", "c"]) {
+        await CookieEvents.onCookieChanged({
+          removed: false,
+          cookie: { ...defaultCookie, name },
+          cause: "explicit",
+        });
+      }
+      await CookieEvents.flushCookieChanges();
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(1);
+      expect(spyTabUpdate).toHaveBeenCalledTimes(1);
+      expect(spyTabUpdate.mock.calls[0][1].cookieChanged).toHaveProperty(
+        "cookie.name",
+        "c"
+      );
+    });
+
+    it("updates every active tab whose site had a change", async () => {
+      showDomainAndExample();
+      await CookieEvents.onCookieChanged({
+        removed: false,
+        cookie: defaultCookie,
+        cause: "explicit",
+      });
+      await CookieEvents.onCookieChanged({
+        removed: false,
+        cookie: { ...defaultCookie, domain: "example.com" },
+        cause: "explicit",
+      });
+      await CookieEvents.flushCookieChanges();
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(1);
+      expect(spyTabUpdate).toHaveBeenCalledTimes(2);
+      expect(spyTabUpdate.mock.calls.map((call) => call[2].url)).toEqual([
+        "https://domain.com",
+        "https://example.com",
+      ]);
+    });
+
+    it("flushes on its own COALESCE_MS after the first change", async () => {
+      showDomainAndExample();
+      vi.useFakeTimers();
+      await CookieEvents.onCookieChanged({
+        removed: false,
+        cookie: defaultCookie,
+        cause: "explicit",
+      });
+      await vi.advanceTimersByTimeAsync(CookieEvents.COALESCE_MS - 1);
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(1);
+      expect(spyTabUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it("truncates the cookie value before it waits", async () => {
+      const changeInfo = {
+        removed: false,
+        cookie: { ...defaultCookie },
+        cause: "explicit" as const,
+      };
+      await CookieEvents.onCookieChanged(changeInfo);
+      expect(changeInfo.cookie.value).toBe("***");
+    });
+
+    it("queries nothing when no change is waiting", async () => {
+      await CookieEvents.flushCookieChanges();
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
     });
   });
 

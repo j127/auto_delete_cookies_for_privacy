@@ -52,6 +52,7 @@ import RecentCleanup from "./services/recent-cleanup";
 import StoreUser from "./services/store-user";
 import SyncService from "./services/sync-service";
 import TabEvents from "./services/tab-events";
+import { addTabUpdatedListener } from "./services/tab-update-filter";
 import { ReduxConstants } from "./typings/redux-constants";
 import SettingService from "./services/setting-service";
 import {
@@ -290,7 +291,10 @@ const greyCleanup = () => {
 // safely touch the store even when the event is what woke the worker up.
 // ---------------------------------------------------------------------------
 
-browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+// Only loads, navigations and discards reach this listener: title,
+// favicon and other tab changes used to trigger a cookie recount each
+// (#643, see ./services/tab-update-filter.ts).
+addTabUpdatedListener(async (tabId, changeInfo, tab) => {
   await ready;
   // Same order the MV2 build registered the individual listeners in.
   TabEvents.onDomainChange(tabId, changeInfo, tab);
