@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.4.4",
+      "notes": [
+        "With the settings page or the popup open, the extension no longer restarts its background every 30 seconds, which saves memory and a little CPU. The browser pauses the extension after about 30 seconds of inactivity, and an open settings page or popup used to start it again right away. Each restart ran the extension's startup again and briefly used 6–8 MB more memory in Firefox. Now the extension stays paused until something needs it, and an open settings page or popup still shows new cleanups and cookie counts as they happen.",
+        "Each tab's toolbar button now updates with fewer calls to the browser. The extension no longer reads the button's tooltip back before rewriting it after a page loads, and it sets the badge's text color once instead of on every tab. In Firefox, with 250 tabs opening at once while the extension was running, memory use peaked about 7 MB lower.",
+        "For Brave and Chrome users with cookies-only cleaning (every site data type turned off): in Brave, cookies inside Brave containers are now deleted. Brave doesn't let extensions see container cookies, so the extension now clears each closed site's cookies in a way Brave applies to every container. Sites with a keep rule are left alone, including rules that keep only some cookies by name. In Chrome, Edge and Brave with cookies-only cleaning, each site you visit now gets the extension's small hidden marker cookie, as it already did with site data cleaning on. Firefox is unchanged.",
+        "Internal: a steadier end-to-end test, and a new Chrome end-to-end test for cookies-only cleaning."
+      ]
+    },
+    {
       "version": "1.4.3",
       "notes": [
         "When many tabs open at once, for example when the browser restores a session, the extension's memory use peaks lower: in Firefox, 250 tabs opening at once peaked 12–22 MB lower. It now saves which site each tab shows at most twice a second, not once per tab. The browser pauses the extension after about 30 seconds of inactivity and starts it again when it is needed, and the extension no longer repaints every tab's toolbar button each time that happens, because the browser keeps the buttons as they were.",
