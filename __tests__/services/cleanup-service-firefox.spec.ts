@@ -27,7 +27,7 @@ const {
 } = await import("@/services/cleanup-service");
 const { getAllCookiesForDomain } = await import("@/services/libs");
 const { initialState } = await import("@/redux/state");
-const { OpenTabStatus, ReasonClean, SiteDataType } =
+const { OpenTabStatus, ReasonClean, SettingID, SiteDataType } =
   await import("@/typings/enums");
 
 const containerCookie: browser.cookies.Cookie = {
@@ -82,6 +82,48 @@ describe("cleanCookiesOperation() on Firefox", () => {
     when(global.browser.browsingData.remove)
       .calledWith(expect.any(Object), expect.any(Object))
       .mockResolvedValue(undefined as never);
+  });
+
+  // #655 is Chrome-only: a cookies-only cleanup on Firefox that removes a
+  // marker runs no browsingData removal at all.
+  it("runs no browsingData removal for a removed marker with cookies-only cleaning", async () => {
+    const siteDataOff: State = {
+      ...initialState,
+      settings: {
+        ...initialState.settings,
+        ...Object.fromEntries(
+          [
+            SettingID.CLEANUP_CACHE,
+            SettingID.CLEANUP_INDEXEDDB,
+            SettingID.CLEANUP_LOCALSTORAGE,
+            SettingID.CLEANUP_PLUGINDATA,
+            SettingID.CLEANUP_SERVICEWORKERS,
+          ].map((name) => [name, { name, value: false }])
+        ),
+      },
+    };
+    when(global.browser.cookies.getAll)
+      .calledWith({
+        storeId: "firefox-container-9",
+        firstPartyDomain: null,
+        partitionKey: {},
+      })
+      .mockResolvedValue([
+        {
+          ...containerCookie,
+          name: "ADCPBrowsingDataCleanup",
+          path: "/marker",
+        },
+      ] as never);
+    global.browser.browsingData.remove.mockClear();
+    await cleanCookiesOperation(siteDataOff, {
+      greyCleanup: false,
+      ignoreOpenTabs: false,
+    });
+    expect(global.browser.cookies.remove).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ADCPBrowsingDataCleanup" })
+    );
+    expect(global.browser.browsingData.remove).not.toHaveBeenCalled();
   });
 
   it("enumerates the firefox stores plus containers from contextualIdentities", async () => {
@@ -844,11 +886,19 @@ describe("clearCookieTypeSiteData() on Firefox", () => {
       await clearCookieTypeSiteData(
         ["www.ebay.com.au"],
         "firefox-default",
+        false,
+        initialState,
         false
       )
     ).toEqual([]);
     expect(
-      await clearCookieTypeSiteData(["www.ebay.com.au"], "0", false)
+      await clearCookieTypeSiteData(
+        ["www.ebay.com.au"],
+        "0",
+        false,
+        initialState,
+        false
+      )
     ).toEqual([]);
     expect(global.browser.cookies.getAll).not.toHaveBeenCalled();
     expect(global.browser.browsingData.remove).not.toHaveBeenCalled();

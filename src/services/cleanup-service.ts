@@ -44,6 +44,7 @@ import {
   throwErrorNotification,
   trimDot,
   dedupeCookies,
+  effectiveListKey,
   topLevelSiteCandidates,
   undefinedIsTrue,
   withAllPartitions,
@@ -991,12 +992,27 @@ export const removeSiteData = async (
  * site is skipped (its record stays). Only Chromium's regular store:
  * Firefox scopes removals by hostname and shows no such record, and
  * Chrome cannot clear incognito data per site. Returns the sites cleared.
- * @param siteDataDomains The cookie domains the site-data cleanup cleaned.
+ *
+ * Brave repeats this removal in each of its containers, whose cookies no
+ * extension API can see (#655), so it is also what cleans a site's
+ * container cookies, with cookies-only cleaning too. A container cookie a
+ * keep rule protects never shows up in the lookup below, so a site is
+ * also skipped while a keep rule could keep any of its cookies
+ * (keepRuleCoveringSite): a rule that keeps only some cookie names
+ * (#539) lets the site's marker and its other cookies go, and the lookup
+ * would find nothing left.
+ * @param siteDataDomains The cookie domains the site-data cleanup cleaned,
+ * and the hosts whose marker cookies the cleanup removed.
+ * @param state The State, for the keep rules.
+ * @param greyCleanup Whether this is the startup cleanup, where Greylist
+ * rules keep nothing but the cookie names they list.
  */
 export const clearCookieTypeSiteData = async (
   siteDataDomains: string[],
   storeId: string,
-  debug: boolean
+  debug: boolean,
+  state: State,
+  greyCleanup: boolean
 ): Promise<string[]> => {
   if (browserCapabilities.browsingDataScoping !== "origins") return [];
   if (storeId !== "0") return [];
@@ -1011,6 +1027,17 @@ export const clearCookieTypeSiteData = async (
   }
   const cleared: string[] = [];
   for (const [site, hosts] of hostsBySite) {
+    const rule = keepRuleCoveringSite(state, storeId, site, hosts, greyCleanup);
+    if (rule !== undefined) {
+      adcpLog(
+        {
+          msg: `CleanupService.clearCookieTypeSiteData: a keep rule could keep cookies of ${site}; leaving its cookie-type site data alone.`,
+          x: { expression: rule.expression, listType: rule.listType },
+        },
+        debug
+      );
+      continue;
+    }
     try {
       const left = [
         ...((await browser.cookies.getAll(
@@ -1056,6 +1083,62 @@ export const clearCookieTypeSiteData = async (
     }
   }
   return cleared;
+};
+
+/**
+ * Whether a keep rule could keep a cookie named anything under the cleanup
+ * at hand: a rule that keeps no cookie name (all names unchecked) keeps
+ * nothing, and at the startup cleanup a Greylist rule only keeps the names
+ * it lists. Mirrors isSafeToClean's checks for a matched rule.
+ */
+const ruleKeepsSomeCookie = (
+  rule: Expression,
+  greyCleanup: boolean
+): boolean => {
+  const namesKeepSome =
+    rule.cookieNames === undefined || rule.cookieNames.length > 0;
+  if (greyCleanup && rule.listType === ListType.GREY) {
+    return !undefinedIsTrue(rule.cleanAllCookies) && namesKeepSome;
+  }
+  return undefinedIsTrue(rule.cleanAllCookies) || namesKeepSome;
+};
+
+/**
+ * The first keep rule of storeId's list that could keep a cookie of site
+ * (a registrable domain), if any (#655). clearCookieTypeSiteData's removal
+ * clears the whole site, in Brave's containers too, where the cookies
+ * themselves cannot be looked at. So a rule counts when it matches the
+ * site or any of the hosts the cleanup saw (each page host carries a
+ * marker), or when a plain-domain rule names a host of the site, such as
+ * a rule for accounts.example.com while only www.example.com was visited
+ * in the regular store. A regular expression, or a rule ending in a
+ * wildcard, is only judged on the hosts the cleanup saw.
+ */
+export const keepRuleCoveringSite = (
+  state: State,
+  storeId: string,
+  site: string,
+  hosts: Iterable<string>,
+  greyCleanup: boolean
+): Expression | undefined => {
+  const listKey = effectiveListKey(state, storeId);
+  const rules = (state.lists[listKey] ?? []).filter((rule) =>
+    ruleKeepsSomeCookie(rule, greyCleanup)
+  );
+  if (rules.length === 0) return undefined;
+  const ruleLists = { [listKey]: rules };
+  for (const host of new Set([site, ...hosts])) {
+    const matched = getMatchedExpressions(ruleLists, listKey, host)[0];
+    if (matched !== undefined) return matched;
+  }
+  return rules.find((rule) => {
+    const exp = rule.expression.trim();
+    if (exp.startsWith("/") && exp.endsWith("/")) return false;
+    // What follows the last wildcard is the end of every host the rule
+    // matches: *.example.com and mail*.example.com both end in example.com.
+    const tail = trimDot(exp.slice(exp.lastIndexOf("*") + 1)).toLowerCase();
+    return tail !== "" && extractMainDomain(tail) === site;
+  });
 };
 
 export const otherBrowsingDataCleanup = async (
@@ -1776,10 +1859,24 @@ const cleanCookiesInAllStores = async (
       embeddedByStore
     );
     if (storeResults) {
+      // On the Chrome build the hosts whose marker this cleanup removed
+      // count too, with or without site-data cleaning: the removal is what
+      // reaches cookies in Brave's containers (#655). Firefox passes only
+      // what the site-data cleanup cleaned, as before.
+      const removedMarkerHosts = browserCapabilities.markersWithoutSiteData
+        ? cleanResult.removed
+            .filter((obj) => obj.cookie.name === ADCPCOOKIENAME)
+            .map((obj) => obj.cookie.hostname)
+        : [];
       await clearCookieTypeSiteData(
-        Object.values(storeResults).flatMap((domains) => domains ?? []),
+        [
+          ...Object.values(storeResults).flatMap((domains) => domains ?? []),
+          ...removedMarkerHosts,
+        ],
         id,
-        debug
+        debug,
+        state,
+        cleanupProperties.greyCleanup
       );
     }
     // Don't store domains for private browsing data

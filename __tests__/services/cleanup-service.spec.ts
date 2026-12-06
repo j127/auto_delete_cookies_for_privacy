@@ -27,6 +27,7 @@ import {
   cleanSiteData,
   clearCookiesForThisDomain,
   clearCookieTypeSiteData,
+  keepRuleCoveringSite,
   clearLocalStorageForThisDomain,
   cookieIdentityKey,
   clearSiteDataForThisDomain,
@@ -3172,6 +3173,8 @@ describe("clearCookieTypeSiteData() (#464)", () => {
       await clearCookieTypeSiteData(
         [".ebay.com.au", "www.ebay.com.au", "signup.ebay.com.au"],
         "0",
+        false,
+        initialState,
         false
       )
     ).toEqual(["ebay.com.au"]);
@@ -3189,7 +3192,13 @@ describe("clearCookieTypeSiteData() (#464)", () => {
   });
 
   it("looks for cookies left on every host and partition of the site, and partitioned under it", async () => {
-    await clearCookieTypeSiteData(["www.ebay.com.au"], "0", false);
+    await clearCookieTypeSiteData(
+      ["www.ebay.com.au"],
+      "0",
+      false,
+      initialState,
+      false
+    );
     expect(global.browser.cookies.getAll).toHaveBeenCalledWith({
       domain: "ebay.com.au",
       storeId: "0",
@@ -3210,7 +3219,13 @@ describe("clearCookieTypeSiteData() (#464)", () => {
       .calledWith({ domain: "ebay.com.au", storeId: "0", partitionKey: {} })
       .mockResolvedValue([keptCookie] as never);
     expect(
-      await clearCookieTypeSiteData(["www.ebay.com.au"], "0", false)
+      await clearCookieTypeSiteData(
+        ["www.ebay.com.au"],
+        "0",
+        false,
+        initialState,
+        false
+      )
     ).toEqual([]);
     expect(removals()).toEqual([]);
   });
@@ -3225,7 +3240,13 @@ describe("clearCookieTypeSiteData() (#464)", () => {
         { ...keptCookie, domain: "tracker.example" },
       ] as never);
     expect(
-      await clearCookieTypeSiteData(["www.ebay.com.au"], "0", false)
+      await clearCookieTypeSiteData(
+        ["www.ebay.com.au"],
+        "0",
+        false,
+        initialState,
+        false
+      )
     ).toEqual([]);
     expect(removals()).toEqual([]);
   });
@@ -3238,6 +3259,8 @@ describe("clearCookieTypeSiteData() (#464)", () => {
       await clearCookieTypeSiteData(
         ["www.ebay.com.au", "www.example.com"],
         "0",
+        false,
+        initialState,
         false
       )
     ).toEqual(["example.com"]);
@@ -3252,6 +3275,8 @@ describe("clearCookieTypeSiteData() (#464)", () => {
       await clearCookieTypeSiteData(
         ["www.ebay.com.au", "www.example.com"],
         "0",
+        false,
+        initialState,
         false
       )
     ).toEqual(["example.com"]);
@@ -3259,15 +3284,300 @@ describe("clearCookieTypeSiteData() (#464)", () => {
 
   it("does nothing outside Chrome's regular store", async () => {
     expect(
-      await clearCookieTypeSiteData(["www.ebay.com.au"], "1", false)
+      await clearCookieTypeSiteData(
+        ["www.ebay.com.au"],
+        "1",
+        false,
+        initialState,
+        false
+      )
     ).toEqual([]);
     expect(global.browser.cookies.getAll).not.toHaveBeenCalled();
     expect(global.browser.browsingData.remove).not.toHaveBeenCalled();
   });
 
   it("does nothing without site-data domains", async () => {
-    expect(await clearCookieTypeSiteData(["", " "], "0", false)).toEqual([]);
+    expect(
+      await clearCookieTypeSiteData(["", " "], "0", false, initialState, false)
+    ).toEqual([]);
     expect(global.browser.browsingData.remove).not.toHaveBeenCalled();
+  });
+
+  describe("keep rules (#655)", () => {
+    // The removal clears the whole site in each of Brave's containers too,
+    // where the cookies themselves cannot be looked up, so a rule that
+    // could keep any of the site's cookies stops it.
+    const withRules = (...rules: Partial<Expression>[]): State => ({
+      ...initialState,
+      lists: {
+        default: rules.map((rule, i) => ({
+          expression: "",
+          id: `r${i}`,
+          listType: ListType.WHITE,
+          storeId: "default",
+          ...rule,
+        })),
+      },
+    });
+
+    it("leaves a site alone while a rule keeps some of its cookie names", async () => {
+      const state = withRules({
+        cleanAllCookies: false,
+        cookieNames: ["session"],
+        expression: "ebay.com.au",
+      });
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          state,
+          false
+        )
+      ).toEqual([]);
+      expect(removals()).toEqual([]);
+    });
+
+    it("leaves a site alone while a rule names another of its hosts", async () => {
+      const state = withRules({ expression: "accounts.ebay.com.au" });
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          state,
+          false
+        )
+      ).toEqual([]);
+      expect(removals()).toEqual([]);
+    });
+
+    it("leaves a site alone for a wildcard rule ending in the site", async () => {
+      const state = withRules({ expression: "mail*.ebay.com.au" });
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          state,
+          false
+        )
+      ).toEqual([]);
+    });
+
+    it("judges a regular expression on the hosts the cleanup saw", async () => {
+      expect(
+        await clearCookieTypeSiteData(
+          ["signup.ebay.com.au"],
+          "0",
+          false,
+          withRules({ expression: "/^signup[.]ebay/" }),
+          false
+        )
+      ).toEqual([]);
+      expect(
+        await clearCookieTypeSiteData(
+          ["signup.ebay.com.au"],
+          "0",
+          false,
+          withRules({ expression: "/^mail[.]ebay/" }),
+          false
+        )
+      ).toEqual(["ebay.com.au"]);
+    });
+
+    it("ignores rules for other sites and rules that keep no cookie name", async () => {
+      const state = withRules(
+        { expression: "ebay.com" },
+        { expression: "*.example.com" },
+        { cleanAllCookies: false, cookieNames: [], expression: "ebay.com.au" }
+      );
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          state,
+          false
+        )
+      ).toEqual(["ebay.com.au"]);
+    });
+
+    it("lets a Greylist rule go at the startup cleanup unless it lists cookie names", async () => {
+      const grey = { expression: "ebay.com.au", listType: ListType.GREY };
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          withRules(grey),
+          false
+        )
+      ).toEqual([]);
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          withRules(grey),
+          true
+        )
+      ).toEqual(["ebay.com.au"]);
+      expect(
+        await clearCookieTypeSiteData(
+          ["www.ebay.com.au"],
+          "0",
+          false,
+          withRules({
+            ...grey,
+            cleanAllCookies: false,
+            cookieNames: ["session"],
+          }),
+          true
+        )
+      ).toEqual([]);
+    });
+
+    it("keepRuleCoveringSite returns the rule that stopped the removal", () => {
+      const state = withRules(
+        { expression: "example.com" },
+        { expression: "*.ebay.com.au", listType: ListType.GREY }
+      );
+      expect(
+        keepRuleCoveringSite(state, "0", "ebay.com.au", [], false)
+      ).toEqual(expect.objectContaining({ expression: "*.ebay.com.au" }));
+      expect(
+        keepRuleCoveringSite(state, "0", "other.org", ["www.other.org"], false)
+      ).toBeUndefined();
+    });
+  });
+
+  // #655: with cookies-only cleaning no site-data cleanup runs, so the
+  // hosts whose marker went are what puts the site in scope.
+  describe("with cookies-only cleaning (#655)", () => {
+    const siteDataOff: State = {
+      ...initialState,
+      settings: Object.fromEntries(
+        Object.entries(initialState.settings).map(([name, setting]) => [
+          name,
+          [
+            SettingID.CLEANUP_CACHE,
+            SettingID.CLEANUP_INDEXEDDB,
+            SettingID.CLEANUP_LOCALSTORAGE,
+            SettingID.CLEANUP_PLUGINDATA,
+            SettingID.CLEANUP_SERVICEWORKERS,
+          ].includes(name as SettingID)
+            ? { ...setting, value: false }
+            : setting,
+        ])
+      ) as State["settings"],
+    };
+    const ebayMarker = {
+      domain: "www.ebay.com.au",
+      hostOnly: true,
+      httpOnly: false,
+      name: ADCPCOOKIENAME,
+      path: "/marker",
+      sameSite: "no_restriction",
+      secure: false,
+      session: false,
+      storeId: "0",
+      value: ADCPCOOKIENAME,
+    };
+    const ebayCookie = {
+      ...ebayMarker,
+      domain: ".ebay.com.au",
+      hostOnly: false,
+      name: "session",
+      path: "/",
+      value: "x",
+    };
+    const runCleanup = async (state: State, cookies: unknown[]) => {
+      when(global.browser.extension.isAllowedIncognitoAccess)
+        .calledWith()
+        .mockResolvedValue(false as never);
+      when(global.browser.tabs.query)
+        .calledWith(expect.any(Object))
+        .mockResolvedValue([] as never);
+      when(global.browser.cookies.getAllCookieStores)
+        .calledWith()
+        .mockResolvedValue([{ id: "0" }] as never);
+      // Chrome reads the store again to confirm its removals; by then
+      // the removed cookies are gone.
+      when(global.browser.cookies.getAll)
+        .calledWith({ storeId: "0", partitionKey: {} })
+        .mockResolvedValueOnce(cookies as never)
+        .mockResolvedValue([] as never);
+      global.browser.cookies.remove.mockReset();
+      when(global.browser.cookies.remove)
+        .calledWith(expect.any(Object))
+        .mockResolvedValue({} as never);
+      await cleanCookiesOperation(state, {
+        greyCleanup: false,
+        ignoreOpenTabs: false,
+      });
+    };
+
+    it("clears the site of a removed marker, and runs no storage removal", async () => {
+      await runCleanup(siteDataOff, [ebayMarker, ebayCookie]);
+      expect(global.browser.browsingData.remove).toHaveBeenCalledTimes(1);
+      expect(removals()).toHaveLength(1);
+      expect(removals()[0][0]).toEqual({
+        origins: expect.arrayContaining([
+          "https://www.ebay.com.au",
+          "http://www.ebay.com.au",
+        ]),
+      });
+    });
+
+    it("runs nothing for a site whose cookies a rule keeps by name", async () => {
+      const state: State = {
+        ...siteDataOff,
+        lists: {
+          default: [
+            {
+              cleanAllCookies: false,
+              cookieNames: ["other"],
+              expression: "ebay.com.au",
+              id: "1",
+              listType: ListType.WHITE,
+              storeId: "default",
+            },
+          ],
+        },
+      };
+      // The rule keeps neither cookie: both go, the marker included.
+      await runCleanup(state, [ebayMarker, ebayCookie]);
+      expect(global.browser.cookies.remove).toHaveBeenCalledWith(
+        expect.objectContaining({ name: ADCPCOOKIENAME })
+      );
+      expect(removals()).toEqual([]);
+    });
+
+    // A Whitelist site's marker goes at every cleanup (isSafeToClean), so
+    // its site-data rules can apply. With its cookies only in a Brave
+    // container, nothing of the site is left in the regular store: the
+    // keep rule is all that stops the removal.
+    it("runs nothing for a kept site whose cookies are all in a container", async () => {
+      const state: State = {
+        ...siteDataOff,
+        lists: {
+          default: [
+            {
+              expression: "ebay.com.au",
+              id: "1",
+              listType: ListType.WHITE,
+              storeId: "default",
+            },
+          ],
+        },
+      };
+      await runCleanup(state, [ebayMarker]);
+      expect(global.browser.cookies.remove).toHaveBeenCalledWith(
+        expect.objectContaining({ name: ADCPCOOKIENAME })
+      );
+      expect(removals()).toEqual([]);
+    });
   });
 
   it("runs after a cleanup that cleaned a site's storage", async () => {

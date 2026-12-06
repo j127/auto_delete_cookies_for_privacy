@@ -33,6 +33,7 @@ import {
   isAWebpage,
   isMarkerCookieFor,
   markerCookieValue,
+  needsSiteDataMarkers,
   topLevelSiteOf,
   uid,
   withAllPartitions,
@@ -320,10 +321,15 @@ export default class TabEvents extends StoreUser {
     // in-memory store and keep theirs.
     const unnamedPrivateStore =
       tab.incognito === true && tab.cookieStoreId === undefined;
+    // On the Chrome build the page's host gets its marker with cookies-only
+    // cleaning too: its removal gets the site's `cookies` browsingData
+    // removal run, which is what reaches cookies in Brave's containers
+    // (#655). A Brave container tab looks like a regular tab, so the
+    // marker lands in the regular store.
     if (
       !unnamedPrivateStore &&
       exactHost !== "" &&
-      hasSiteDataCleanupEnabled(StoreUser.store.getState()) &&
+      needsSiteDataMarkers(StoreUser.store.getState()) &&
       isAWebpage(tab.url) &&
       !tab.url.startsWith("file:")
     ) {
@@ -409,6 +415,10 @@ export default class TabEvents extends StoreUser {
     if (frameHost === "") return;
     const framePort = getPort(details.url);
     const state = StoreUser.store.getState();
+    // Frame hosts only need a marker for their storage. The `cookies`
+    // removal that cookies-only cleaning runs on the Chrome build (#655)
+    // clears a whole registrable domain, so the page's own marker
+    // (getAllCookieActions) already covers its same-site frames.
     if (!hasSiteDataCleanupEnabled(state)) return;
     const debug = getSetting(state, SettingID.DEBUG_MODE) as boolean;
 

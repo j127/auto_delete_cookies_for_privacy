@@ -139,6 +139,22 @@ describe("TabEvents.getAllCookieActions marker cookie on Firefox", () => {
     expect(global.browser.cookies.set).not.toHaveBeenCalled();
   });
 
+  // #655 is Chrome-only: Firefox sees every container's cookies itself,
+  // so its markers stay a site-data matter.
+  it("sets no marker when every site-data type is off", async () => {
+    for (const name of [
+      SettingID.CLEANUP_CACHE,
+      SettingID.CLEANUP_INDEXEDDB,
+      SettingID.CLEANUP_LOCALSTORAGE,
+      SettingID.CLEANUP_PLUGINDATA,
+      SettingID.CLEANUP_SERVICEWORKERS,
+    ]) {
+      store.dispatch(updateSetting({ name, value: false }));
+    }
+    await TabEvents.getAllCookieActions(firefoxTab);
+    expect(global.browser.cookies.set).not.toHaveBeenCalled();
+  });
+
   // #574: storage on a non-default port is only cleared when the removal
   // names the port, so the marker records the port it was set from.
   describe("on a non-default port", () => {
