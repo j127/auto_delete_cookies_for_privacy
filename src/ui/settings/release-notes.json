@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "1.4.3",
+      "notes": [
+        "When many tabs open at once, for example when the browser restores a session, the extension's memory use peaks lower: in Firefox, 250 tabs opening at once peaked 12–22 MB lower. It now saves which site each tab shows at most twice a second, not once per tab. The browser pauses the extension after about 30 seconds of inactivity and starts it again when it is needed, and the extension no longer repaints every tab's toolbar button each time that happens, because the browser keeps the buttons as they were.",
+        "The Public Suffix List used to tell sites apart was updated: customer sites on about 50 more hosting and app platforms are now cleaned separately, and seven retired domains (adimo.co.uk, diadem.cloud, mircloud.host, mircloud.us, leapcell.app, leapcell.dev and leapcell.online) are no longer split per site.",
+        "Internal: dependency updates, including a newer interface library and lint and test tooling, and the end-to-end tests now run on current Firefox and Chrome releases."
+      ]
+    },
+    {
       "version": "1.4.2",
       "notes": [
         "The extension uses much less CPU when many tabs are open. It no longer recounts a tab's cookies when only the tab's title or icon changes (a chat or mail tab updating its unread count, for example), and after a cleanup or settings change it repaints only the toolbar buttons whose state changed, not every tab's. Before, with a few hundred busy tabs open in Firefox, either could take close to half a CPU core.",
