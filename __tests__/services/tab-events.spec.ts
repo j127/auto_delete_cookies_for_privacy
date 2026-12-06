@@ -23,6 +23,7 @@ import AlarmEvents from "@/services/alarm-events";
 import * as BrowserActionService from "@/services/browser-action-service";
 import * as Lib from "@/services/libs";
 import RecentCleanup from "@/services/recent-cleanup";
+import { SESSION_WRITE_DELAY_MS } from "@/services/session-write";
 import TabEvents from "@/services/tab-events";
 import StoreUser from "@/services/store-user";
 
@@ -800,6 +801,75 @@ describe("TabEvents", () => {
       });
       expect(TestTabEvents.getTabToDomain()[0]).toBe(undefined);
       expect(spyNoteTabDomainLeft).toHaveBeenCalledWith("example.com");
+    });
+  });
+
+  describe("tabToDomain copy in storage.session (coalesced)", () => {
+    const sessionSet = global.browser.storage.session.set;
+    const firstTab = 100;
+    const tabCount = 250;
+    const tabIds = Array.from({ length: tabCount }, (_, i) => firstTab + i);
+    const loadTab = (tabId: number) =>
+      TabEvents.onDomainChange(tabId, sampleChangeInfo, {
+        ...sampleTab,
+        id: tabId,
+        status: "complete",
+        url: `https://site${tabId}.com/`,
+      });
+    const writtenMap = (call: number) =>
+      (
+        sessionSet.mock.calls[call][0] as {
+          tabToDomain: Record<string, string>;
+        }
+      ).tabToDomain;
+
+    afterEach(() => {
+      tabIds.forEach((tabId) =>
+        TabEvents.onDomainChangeRemove(tabId, {
+          windowId: 1,
+          isWindowClosing: false,
+        })
+      );
+      jest.runAllTimers();
+    });
+
+    it("writes the map once when many tabs load at once", () => {
+      tabIds.forEach(loadTab);
+      expect(sessionSet).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(SESSION_WRITE_DELAY_MS);
+      expect(sessionSet).toHaveBeenCalledTimes(1);
+      const map = writtenMap(0);
+      expect(Object.keys(map)).toHaveLength(tabCount);
+      expect(map[firstTab + tabCount - 1]).toBe(
+        `site${firstTab + tabCount - 1}.com`
+      );
+    });
+
+    it("writes the map without a closed tab", () => {
+      loadTab(firstTab);
+      loadTab(firstTab + 1);
+      jest.advanceTimersByTime(SESSION_WRITE_DELAY_MS);
+      TabEvents.onDomainChangeRemove(firstTab, {
+        windowId: 1,
+        isWindowClosing: false,
+      });
+      jest.advanceTimersByTime(SESSION_WRITE_DELAY_MS);
+      const tabWrites = sessionSet.mock.calls.filter(
+        ([items]) => "tabToDomain" in (items as object)
+      );
+      expect(tabWrites).toHaveLength(2);
+      expect(
+        (tabWrites[1][0] as { tabToDomain: Record<string, string> }).tabToDomain
+      ).toEqual({ [firstTab + 1]: `site${firstTab + 1}.com` });
+    });
+
+    it("writes a pending map at once when flushed (runtime.onSuspend)", async () => {
+      loadTab(firstTab);
+      await TabEvents.flushSessionWrite();
+      expect(sessionSet).toHaveBeenCalledTimes(1);
+      expect(writtenMap(0)[firstTab]).toBe(`site${firstTab}.com`);
+      jest.advanceTimersByTime(SESSION_WRITE_DELAY_MS);
+      expect(sessionSet).toHaveBeenCalledTimes(1);
     });
   });
 

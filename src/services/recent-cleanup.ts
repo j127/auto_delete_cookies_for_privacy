@@ -3,6 +3,8 @@
  * Copyright (c) 2026 j127. Licensed under MIT (see LICENSE).
  */
 
+import { CoalescedSessionWrite } from "./session-write";
+
 /**
  * Remembers which sites the latest cleanups emptied, so a cookie that a
  * site sets right after its cleanup can schedule another one.
@@ -108,12 +110,18 @@ export default class RecentCleanup {
     return until !== undefined && until > now;
   }
 
+  /** Writes a pending copy of both lists now (runtime.onSuspend). */
+  public static flushSessionWrite(): Promise<void> {
+    return RecentCleanup.sessionWrite.flush();
+  }
+
   /** Forget everything; for tests. */
   public static reset(): void {
     RecentCleanup.leftTabDomains = new Set();
     RecentCleanup.recentlyCleaned = new Map();
     RecentCleanup.running = 0;
     RecentCleanup.resolveSettled();
+    RecentCleanup.sessionWrite.cancel();
   }
 
   protected static prune(now: number): void {
@@ -122,17 +130,23 @@ export default class RecentCleanup {
     }
   }
 
-  /** Write-through persistence, like TabEvents.persistTabToDomain. */
+  /**
+   * Write-through persistence, like TabEvents.persistTabToDomain, and
+   * coalesced the same way: one write per SESSION_WRITE_DELAY_MS that
+   * carries both lists as they are then (see ./session-write.ts).
+   */
   protected static persist(): void {
-    Promise.resolve(
-      browser.storage.session?.set({
-        [RecentCleanup.SESSION_KEY]: {
-          leftTabDomains: Array.from(RecentCleanup.leftTabDomains),
-          recentlyCleaned: Object.fromEntries(RecentCleanup.recentlyCleaned),
-        },
-      })
-    ).catch(() => undefined);
+    RecentCleanup.sessionWrite.schedule();
   }
+
+  // The coalesced storage.session copy of both lists.
+  protected static sessionWrite = new CoalescedSessionWrite(
+    RecentCleanup.SESSION_KEY,
+    () => ({
+      leftTabDomains: Array.from(RecentCleanup.leftTabDomains),
+      recentlyCleaned: Object.fromEntries(RecentCleanup.recentlyCleaned),
+    })
+  );
 
   // Main domains of sites a tab left since a cleanup last emptied them.
   protected static leftTabDomains: Set<string> = new Set();

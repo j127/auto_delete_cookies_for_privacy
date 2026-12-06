@@ -6,8 +6,9 @@
 /**
  * Guards the pure parts of the Chromium e2e driver (#473): the command
  * line Chrome for Testing starts with, finding the binary, reading the
- * DevTools address and the extension id, and the CDP client's request and
- * response matching. The browser itself only runs in `just e2e_chromium`.
+ * DevTools address, the extension id and its worker's target, and the CDP
+ * client's request and response matching. The browser itself only runs in
+ * `just e2e_chromium`.
  */
 
 import {
@@ -19,6 +20,7 @@ import {
   PINNED_CHROME_VERSION,
   resolveChromeBinary,
   waitFor,
+  workerTargetFor,
 } from "../../e2e/helpers/chrome_cdp";
 
 const LAUNCH = {
@@ -198,6 +200,58 @@ describe("extensionIdFromTargets", () => {
           url: "chrome-extension://zzzz/other.js",
         },
       ])
+    ).toBeUndefined();
+  });
+});
+
+describe("workerTargetFor", () => {
+  const worker = {
+    targetId: "w",
+    type: "service_worker",
+    url: "chrome-extension://abcdefghijklmnop/bundles/background.js",
+  };
+
+  it("finds the extension's background worker", () => {
+    expect(
+      workerTargetFor(
+        [{ targetId: "p", type: "page", url: "about:blank" }, worker],
+        "abcdefghijklmnop"
+      )
+    ).toBe(worker);
+  });
+
+  it("is undefined while the worker is stopped", () => {
+    expect(
+      workerTargetFor(
+        [
+          {
+            targetId: "s",
+            type: "page",
+            url: "chrome-extension://abcdefghijklmnop/settings/settings.html",
+          },
+        ],
+        "abcdefghijklmnop"
+      )
+    ).toBeUndefined();
+  });
+
+  it("ignores another extension's worker and other scripts", () => {
+    expect(
+      workerTargetFor(
+        [
+          {
+            targetId: "x",
+            type: "service_worker",
+            url: "chrome-extension://zzzz/bundles/background.js",
+          },
+          {
+            targetId: "o",
+            type: "service_worker",
+            url: "chrome-extension://abcdefghijklmnop/other.js",
+          },
+        ],
+        "abcdefghijklmnop"
+      )
     ).toBeUndefined();
   });
 });

@@ -30,7 +30,12 @@ export default class SettingService extends StoreUser {
   public static init(): void {
     SettingService.current = StoreUser.store.getState().settings;
     // background.init repaints every tab right after this, so the next
-    // store change only has to repaint what it alters (#644).
+    // store change only has to repaint what it alters (#644). That paint
+    // now runs once per browser session (paintToolbarOncePerSession): on a
+    // wake-up the toolbar still shows what the last background painted,
+    // and that was this same state, read back from storage, since every
+    // store change repainted what it altered before saving. So paintedFor
+    // is this state either way.
     SettingService.paintedFor = StoreUser.store.getState();
     SettingService.isInitialized = true;
   }

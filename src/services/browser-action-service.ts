@@ -277,6 +277,52 @@ export const checkIfProtected = async (
   });
 };
 
+/**
+ * storage.session flag: this browser session's toolbar has been painted,
+ * global icon and every tab (paintToolbarOncePerSession).
+ */
+export const TOOLBAR_PAINTED_KEY = "toolbarPainted";
+
+/**
+ * The toolbar paint a background start does: the global icon for the
+ * automatic-cleaning state, then every normal tab's icon, title and badge
+ * color (setGlobalIcon, then checkIfProtected with no tab). It runs once
+ * per browser session, which storage.session marks: at a browser start,
+ * install, update, enable or reload, each of which empties
+ * storage.session. A wake-up after the event page or service worker was
+ * stopped for being idle skips it. The browser keeps each tab's icon,
+ * title and badge while the background is stopped (checked on Firefox
+ * and Chrome: e2e matrix row 16 and e2e/chromium/toolbar_restart.e2e.ts),
+ * and nothing the paint reads can change while no background runs: the
+ * keep lists and settings only change through it, and a tab that loads
+ * wakes it and is painted by its own events. Repainting on every wake-up
+ * cost four calls per open tab, so a burst of 250 tabs that woke the
+ * background made about 1000 extra calls, each leaving garbage behind.
+ *
+ * Without storage.session (or when reading it fails) it paints on every
+ * start, as before. The flag is set only after the paint, so a start that
+ * fails midway paints again on the next one. Returns whether it painted.
+ */
+export const paintToolbarOncePerSession = async (
+  state: State
+): Promise<boolean> => {
+  const session = browser.storage.session;
+  if (session) {
+    try {
+      const flag = await session.get({ [TOOLBAR_PAINTED_KEY]: false });
+      if (flag?.[TOOLBAR_PAINTED_KEY] === true) return false;
+    } catch {
+      // Unreadable: paint, as without storage.session.
+    }
+  }
+  await setGlobalIcon(state.settings[SettingID.ACTIVE_MODE].value as boolean);
+  await checkIfProtected(state);
+  await Promise.resolve(session?.set({ [TOOLBAR_PAINTED_KEY]: true })).catch(
+    () => undefined
+  );
+  return true;
+};
+
 /** Whether anything a tab's toolbar paint reads differs between a and b. */
 const toolbarInputsChanged = (a: State, b: State): boolean =>
   a.lists !== b.lists ||

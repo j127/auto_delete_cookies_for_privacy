@@ -1,10 +1,12 @@
 import { initialState } from "@/redux/state";
 import {
   checkIfProtected,
+  paintToolbarOncePerSession,
   repaintChangedTabs,
   setGlobalIcon,
   showNumberOfCookiesInIcon,
   showNumberOfCookiesInTitle,
+  TOOLBAR_PAINTED_KEY,
   TOOLBAR_SETTINGS,
 } from "@/services/browser-action-service";
 import { ListType, SettingID } from "@/typings/enums";
@@ -747,6 +749,97 @@ describe("BrowserActionService", () => {
       await flushPromises();
       expect([...readSettings].sort()).toEqual([...TOOLBAR_SETTINGS].sort());
       expect([...readKeys].sort()).toEqual(["lists", "settings"]);
+    });
+  });
+
+  // Wake-ups skip the start's all-tab paint: the browser keeps each tab's
+  // toolbar while the background is stopped, and storage.session tells a
+  // new browser session from a wake-up.
+  describe("paintToolbarOncePerSession()", () => {
+    const session = global.browser.storage.session;
+    const otherTab = { ...defaultTab, id: 2, url: "https://other.com" };
+
+    beforeEach(() => {
+      session.get.mockResolvedValue({});
+      session.set.mockResolvedValue(undefined);
+      global.browser.tabs.query.mockResolvedValue([defaultTab, otherTab]);
+    });
+
+    it("paints the global icon and every tab, then marks the session", async () => {
+      const state = buildState({ active: true });
+      await expect(paintToolbarOncePerSession(state)).resolves.toBe(true);
+      await flushPromises();
+      expect(session.get).toHaveBeenCalledWith({
+        [TOOLBAR_PAINTED_KEY]: false,
+      });
+      expect(global.browser.action.setIcon).toHaveBeenCalledWith({
+        path: { 48: "/icons/icon_48.png" },
+      });
+      for (const tabId of [1, 2]) {
+        expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+          tabId,
+          title: "ADCP 1.0.0 [NO LIST] (0)",
+        });
+      }
+      expect(session.set).toHaveBeenCalledWith({ [TOOLBAR_PAINTED_KEY]: true });
+    });
+
+    it("paints the grey global icon while automatic cleaning is off", async () => {
+      await paintToolbarOncePerSession(buildState({ active: false }));
+      expect(global.browser.action.setIcon).toHaveBeenCalledWith({
+        path: { 48: "/icons/icon_48_greyscale.png" },
+      });
+    });
+
+    it("paints nothing on a wake-up in the same browser session", async () => {
+      session.get.mockResolvedValue({ [TOOLBAR_PAINTED_KEY]: true });
+      await expect(paintToolbarOncePerSession(buildState())).resolves.toBe(
+        false
+      );
+      await flushPromises();
+      expect(global.browser.tabs.query).not.toHaveBeenCalled();
+      expect(global.browser.action.setIcon).not.toHaveBeenCalled();
+      expect(global.browser.action.setTitle).not.toHaveBeenCalled();
+      expect(session.set).not.toHaveBeenCalled();
+    });
+
+    it("paints when storage.session cannot be read", async () => {
+      session.get.mockRejectedValue(new Error("unavailable"));
+      await expect(paintToolbarOncePerSession(buildState())).resolves.toBe(
+        true
+      );
+      expect(global.browser.tabs.query).toHaveBeenCalled();
+    });
+
+    it("paints on every start without storage.session", async () => {
+      const storage = global.browser.storage as { session?: unknown };
+      delete storage.session;
+      try {
+        await expect(paintToolbarOncePerSession(buildState())).resolves.toBe(
+          true
+        );
+        await expect(paintToolbarOncePerSession(buildState())).resolves.toBe(
+          true
+        );
+      } finally {
+        storage.session = session;
+      }
+      expect(global.browser.tabs.query).toHaveBeenCalledTimes(4);
+    });
+
+    it("leaves the session unmarked when the paint fails", async () => {
+      global.browser.tabs.query.mockRejectedValue(new Error("boom"));
+      await expect(paintToolbarOncePerSession(buildState())).rejects.toThrow(
+        "boom"
+      );
+      expect(session.set).not.toHaveBeenCalled();
+    });
+
+    it("still reports the paint when marking the session fails", async () => {
+      session.set.mockRejectedValue(new Error("quota"));
+      await expect(paintToolbarOncePerSession(buildState())).resolves.toBe(
+        true
+      );
     });
   });
 
