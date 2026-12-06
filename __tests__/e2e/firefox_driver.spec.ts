@@ -23,7 +23,7 @@
 
 import {
   buildFirefoxOptions,
-  CONTEXT_UNLOADED_MESSAGE,
+  CONTEXT_UNLOADED_MESSAGES,
   DOWNLOAD_ATTEMPTS,
   downloadRetryDelayMs,
   downloadWithRetry,
@@ -254,12 +254,32 @@ describe("isInstallReloadLeftover", () => {
   const tappedAt = Date.UTC(2026, 9, 19, 20, 37, 40);
   const reloaded = { reloadedOnInstall: true, tappedAt };
   const leftover = {
-    errorMessage: `${CONTEXT_UNLOADED_MESSAGE}: An unexpected error occurred\n`,
+    errorMessage: `${CONTEXT_UNLOADED_MESSAGES[0]}: An unexpected error occurred\n`,
     timeStamp: tappedAt - 15000,
   };
 
   it("drops a context-unloaded error from before the tap after a reloading install", () => {
     expect(isInstallReloadLeftover(leftover, reloaded)).toBe(true);
+  });
+
+  // With selenium-webdriver 4.54.0 the same reload leaves the resolved
+  // variant, with no detail after it (row 11, 2026-12-05).
+  it("drops the resolved-promise variant of the same leftover", () => {
+    expect(
+      isInstallReloadLeftover(
+        { ...leftover, errorMessage: CONTEXT_UNLOADED_MESSAGES[1] },
+        reloaded
+      )
+    ).toBe(true);
+  });
+
+  it("keeps the resolved-promise variant from the tap on", () => {
+    expect(
+      isInstallReloadLeftover(
+        { errorMessage: CONTEXT_UNLOADED_MESSAGES[1], timeStamp: tappedAt },
+        reloaded
+      )
+    ).toBe(false);
   });
 
   it("keeps it when the install did not reload the add-on", () => {
