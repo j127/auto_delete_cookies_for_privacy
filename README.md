@@ -2,6 +2,25 @@
 
 This is a browser extension for Chrome, Brave, and Firefox that automatically deletes cookies and other site data when you close tabs, except for sites that you mark as safe.
 
+## Install
+
+- **Chrome, Brave, and other Chromium browsers** -- [Chrome Web Store](https://chromewebstore.google.com/detail/auto-delete-cookies-for-p/ghnodpmkiilfdelcloblidoeecblgbfp)
+- **Firefox, on desktop and Android** -- [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/autodelete-cookies-for-privacy/)
+
+## Why use it
+
+- **Moving from Cookie AutoDelete is easy:** it imports Cookie AutoDelete's keep-list and settings exports, and the settings keep the same names
+- **Light on your computer:** in testing with 250 tabs whose titles changed every second, version 1.4.2 used about as much CPU as Firefox with no extension installed, and its background page unloads when it's idle
+- **Actively maintained:** regular releases, and bug reports usually get a reply within a day or two
+- **Built for Manifest V3** on Chrome, Brave, and Firefox, including Firefox for Android 142 or newer
+- **Separate keep lists for each Firefox container**, plus a Private list for private windows
+- **Keep until browser closes:** stay signed in to a site for this session only
+- **Cleans more than cookies:** LocalStorage, IndexedDB, service workers, and cache where the browser allows it, plus partitioned third-party cookies
+- **Fine-grained control:** wildcard and regular-expression rules, keeping only some of a site's cookies, and deleting single cookies from the popup
+- **Optional sync** of your keep list and settings through your browser's own account, off by default
+- **Optional keyboard shortcuts** for cleaning, pausing, and keeping sites
+- **No data collection** and no network requests; open source under the MIT license
+
 **Auto-Delete Cookies for Privacy** is based on Cookie-AutoDelete, but it works with Manifest v3, and it has some new features too. It also fixes some silent bugs that are found in the older Cookie-AutoDelete extension and some of the other forks.
 
 ## What it does
@@ -46,12 +65,9 @@ Firefox for Android's "Delete browsing data on quit" is all or nothing: it has n
 
 Closing a site's last tab then cleans it after the grace period unless you keep it, and each start of Firefox cleans every site that isn't kept.
 
-## Install
+## Manual install
 
-- **Chrome, Brave, and other Chromium browsers** -- [Chrome Web Store](https://chromewebstore.google.com/detail/auto-delete-cookies-for-p/ghnodpmkiilfdelcloblidoeecblgbfp)
-- **Firefox** -- [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/autodelete-cookies-for-privacy/)
-
-Manual fallback: download the zip for your browser from the [latest release](https://github.com/j127/auto_delete_cookies_for_privacy/releases/latest).
+If you can't use the store links at the top, download the zip for your browser from the [latest release](https://github.com/j127/auto_delete_cookies_for_privacy/releases/latest).
 
 - Chromium: unzip the `_Chrome.zip` build, then open `chrome://extensions`, enable Developer mode, and use "Load unpacked" on the folder
 - Firefox: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on", and pick the `_Firefox.zip` build
