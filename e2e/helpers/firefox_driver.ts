@@ -655,9 +655,19 @@ export const formatScriptError = (raw: RawScriptError): string => {
   return `${where}: ${raw.errorMessage.trim()}${when}${frames}`;
 };
 
-/** Firefox's message for a promise of a page that has since unloaded. */
-export const CONTEXT_UNLOADED_MESSAGE =
-  "Promise rejected after context unloaded";
+/**
+ * Firefox's messages for a promise of a page that has since unloaded: one
+ * for a promise that rejects, one for a promise that resolves. Which one
+ * the install reload leaves depends on which of init()'s API calls is in
+ * flight at the unload: up to selenium-webdriver 4.53 it was the rejected
+ * one; from 4.54, which lets Firefox choose its own BiDi port
+ * (SeleniumHQ/selenium#18351) and so shifts the launch timing, it is the
+ * resolved one, at the same `init@background.js` frame.
+ */
+export const CONTEXT_UNLOADED_MESSAGES = [
+  "Promise rejected after context unloaded",
+  "Promise resolved after context unloaded",
+] as const;
 
 /**
  * Whether a script error was left by the reload an install with private
@@ -665,7 +675,9 @@ export const CONTEXT_UNLOADED_MESSAGE =
  * first background page while its init() still waits on an API call, and
  * Firefox then reports "Promise rejected after context unloaded" for it
  * (row 11: once on 2026-10-07, and on 2026-10-19 with the stack
- * `init@background.js`, two seconds after launch). Only that message,
+ * `init@background.js`, two seconds after launch), or "Promise resolved
+ * after context unloaded" (every row-11 run with selenium-webdriver 4.54.0
+ * on Firefox 161.0.1, 2026-12-05, same frame). Only those messages,
  * only for such a session, and only before the console tap: once the tap
  * is in, a background page that unloads again makes
  * backgroundConsoleErrors() throw, and its errors count again here.
@@ -677,7 +689,9 @@ export const isInstallReloadLeftover = (
   session.reloadedOnInstall &&
   session.tappedAt !== undefined &&
   raw.timeStamp < session.tappedAt &&
-  raw.errorMessage.trim().startsWith(CONTEXT_UNLOADED_MESSAGE);
+  CONTEXT_UNLOADED_MESSAGES.some((message) =>
+    raw.errorMessage.trim().startsWith(message)
+  );
 
 /**
  * Uncaught exceptions and unhandled rejections that any of the extension's
