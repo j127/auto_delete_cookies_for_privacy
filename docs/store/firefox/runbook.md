@@ -39,7 +39,7 @@ Choose **Listed** on the first upload page ("On this site"). Listed means AMO ho
 >
 > PERMISSIONS: host access `<all_urls>` is required because the extension cleans cookies for whatever sites the user closes; per-permission justifications: [paste the relevant lines from permissions.md].
 >
-> The extension is a maintained, MV3 successor to the archived Cookie AutoDelete (same MIT license, credited in every file header).
+> The extension is a maintained, MV3 successor to the unmaintained Cookie AutoDelete (same MIT license, credited in every file header).
 
 ## 6. Review and replies
 

@@ -39,7 +39,7 @@ PRIVATE BY DESIGN
 • Open source: https://github.com/j127/auto_delete_cookies_for_privacy
 
 SWITCHING FROM COOKIE AUTODELETE?
-Auto-Delete Cookies for Privacy is a maintained successor to the archived Cookie AutoDelete, rebuilt for Manifest V3 Chromium. Import your existing Cookie AutoDelete settings export on the Import / Export page and your lists carry over (container lists fold into the default list, since Chromium has no containers).
+Auto-Delete Cookies for Privacy is a maintained successor to the unmaintained Cookie AutoDelete, rebuilt for Manifest V3 Chromium. Import your existing Cookie AutoDelete settings export on the Import / Export page and your lists carry over (container lists fold into the default list, since Chromium has no containers).
 
 DETAILS
 • Manifest V3; Chrome 120 or newer. Works in Chrome, Brave, Edge, and other Chromium browsers.
