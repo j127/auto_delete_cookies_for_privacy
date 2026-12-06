@@ -47,6 +47,19 @@ const toolbar = (): Promise<Toolbar> =>
     badgeBackgroundColor: await chrome.action.getBadgeBackgroundColor({ tabId: ${tabId} }),
   }))()`);
 
+/**
+ * The badge text color as the site tab shows it and as the global value
+ * the session's paint sets (#668: no tab gets its own).
+ */
+const badgeTextColors = (): Promise<{ tab: number[]; global: number[] }> =>
+  run!.session.probeEval<{ tab: number[]; global: number[] }>(`(async () => ({
+    tab: await chrome.action.getBadgeTextColor({ tabId: ${tabId} }),
+    global: await chrome.action.getBadgeTextColor({}),
+  }))()`);
+
+const WHITE = [255, 255, 255, 255];
+const SENTINEL_TEXT_COLOR = [4, 5, 6, 255];
+
 /** Puts the sentinel on the site tab, from the settings page. */
 const setSentinel = (): Promise<unknown> =>
   run!.session.probeEval(`(async () => {
@@ -110,11 +123,24 @@ describe("Chromium: a tab's toolbar across a service worker restart", () => {
     expect(await sessionFlag()).toBe(true);
   });
 
+  it("gives the badge a white text color, set once for every tab", async () => {
+    expect(await badgeTextColors()).toEqual({ tab: WHITE, global: WHITE });
+  });
+
   it("keeps the tab's title and badge, and does not repaint them", async () => {
     await setSentinel();
+    // The session's paint sets the global badge text color only once
+    // (#668), so a restart must leave a sentinel there too.
+    await run!.session.probeEval(
+      `chrome.action.setBadgeTextColor({ color: ${JSON.stringify(SENTINEL_TEXT_COLOR)} }).then(() => true)`
+    );
     expect(await toolbar()).toEqual(SENTINEL);
     await restartAndSettle();
     expect(await toolbar()).toEqual(SENTINEL);
+    expect(await badgeTextColors()).toEqual({
+      tab: SENTINEL_TEXT_COLOR,
+      global: SENTINEL_TEXT_COLOR,
+    });
   }, 60000);
 
   it("repaints the tab when storage.session has no painted mark", async () => {
@@ -128,6 +154,7 @@ describe("Chromium: a tab's toolbar across a service worker restart", () => {
     expect(after.badgeBackgroundColor).not.toEqual(
       SENTINEL.badgeBackgroundColor
     );
+    expect(await badgeTextColors()).toEqual({ tab: WHITE, global: WHITE });
     expect(await sessionFlag()).toBe(true);
   }, 60000);
 });

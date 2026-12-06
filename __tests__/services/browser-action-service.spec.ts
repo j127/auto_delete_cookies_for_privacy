@@ -1,8 +1,10 @@
 import { initialState } from "@/redux/state";
 import {
+  BADGE_TEXT_COLOR,
   checkIfProtected,
   paintToolbarOncePerSession,
   repaintChangedTabs,
+  setGlobalBadgeTextColor,
   setGlobalIcon,
   showNumberOfCookiesInIcon,
   showNumberOfCookiesInTitle,
@@ -76,16 +78,18 @@ describe("BrowserActionService", () => {
   });
 
   describe("showNumberOfCookiesInIcon()", () => {
-    it("should show the cookie count and white text color on the tab badge", () => {
+    it("should show the cookie count on the tab badge", () => {
       showNumberOfCookiesInIcon(defaultTab, 5);
       expect(global.browser.action.setBadgeText).toHaveBeenCalledWith({
         tabId: 1,
         text: "5",
       });
-      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledWith({
-        color: "white",
-        tabId: 1,
-      });
+    });
+
+    it("leaves the text color to the global value the session paint sets (#668)", () => {
+      showNumberOfCookiesInIcon(defaultTab, 5);
+      showNumberOfCookiesInIcon({ ...defaultTab, id: 2 }, 0);
+      expect(global.browser.action.setBadgeTextColor).not.toHaveBeenCalled();
     });
 
     it("should clear the badge text when the count is zero", () => {
@@ -132,6 +136,62 @@ describe("BrowserActionService", () => {
       expect(global.browser.action.setTitle).toHaveBeenCalledWith({
         tabId: 1,
         title: "ADCP 1.0.0 [WHITE] (3)",
+      });
+    });
+
+    // #668: a tab's own paint after its cookie count knows the whole new
+    // title, so asking the browser for the current one is a wasted call.
+    it("does not read the title back when both the list and the count are given", async () => {
+      await showNumberOfCookiesInTitle(defaultTab, {
+        cookieLength: 3,
+        listType: ListType.WHITE,
+      });
+      expect(global.browser.action.getTitle).not.toHaveBeenCalled();
+      expect(global.browser.action.setTitle).toHaveBeenCalledTimes(1);
+    });
+
+    it("writes a fresh zero count over a stale one without reading the title (#101)", async () => {
+      global.browser.action.getTitle.mockResolvedValue(
+        "ADCP 1.0.0 [NO LIST] (7)"
+      );
+      await showNumberOfCookiesInTitle(defaultTab, {
+        cookieLength: 0,
+        listType: "NO LIST",
+      });
+      expect(global.browser.action.getTitle).not.toHaveBeenCalled();
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 1,
+        title: "ADCP 1.0.0 [NO LIST] (0)",
+      });
+    });
+
+    it("reads the count back from the title when only the list is given", async () => {
+      // The store-change repaint (repaintChangedTabs) has no count.
+      global.browser.action.getTitle.mockResolvedValue(
+        "ADCP 1.0.0 [NO LIST] (7)"
+      );
+      await showNumberOfCookiesInTitle(defaultTab, {
+        listType: ListType.GREY,
+      });
+      expect(global.browser.action.getTitle).toHaveBeenCalledWith({
+        tabId: 1,
+      });
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 1,
+        title: "ADCP 1.0.0 [GREY] (7)",
+      });
+    });
+
+    it("reads the list back from the title when the given list is empty", async () => {
+      global.browser.action.getTitle.mockResolvedValue("ADCP 1.0.0 [GREY] (7)");
+      await showNumberOfCookiesInTitle(defaultTab, {
+        cookieLength: 2,
+        listType: "",
+      });
+      expect(global.browser.action.getTitle).toHaveBeenCalledTimes(1);
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 1,
+        title: "ADCP 1.0.0 [GREY] (2)",
       });
     });
 
@@ -208,7 +268,72 @@ describe("BrowserActionService", () => {
     });
   });
 
+  describe("setGlobalBadgeTextColor()", () => {
+    it("sets the white text color once, for every tab (no tabId)", async () => {
+      await setGlobalBadgeTextColor();
+      expect(BADGE_TEXT_COLOR).toBe("white");
+      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledTimes(1);
+      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledWith({
+        color: "white",
+      });
+    });
+
+    it("does nothing when action.setBadgeTextColor is unavailable", async () => {
+      const original = global.browser.action.setBadgeTextColor;
+      global.browser.action.setBadgeTextColor = undefined as any;
+      try {
+        await expect(setGlobalBadgeTextColor()).resolves.toBeUndefined();
+      } finally {
+        global.browser.action.setBadgeTextColor = original;
+      }
+    });
+  });
+
   describe("checkIfProtected()", () => {
+    // #668: what one tab's paint after its cookie count costs. The title
+    // needs no getTitle (the list and the count are both known), and the
+    // badge text color is global, so it is not set per tab.
+    it.each([true, false])(
+      "makes one call per toolbar property and no getTitle for a tab with a count (active %s)",
+      async (active) => {
+        await checkIfProtected(buildState({ active }), defaultTab, 4);
+        await flushPromises();
+        expect(global.browser.action.getTitle).not.toHaveBeenCalled();
+        expect(global.browser.action.setBadgeTextColor).not.toHaveBeenCalled();
+        expect(global.browser.action.setTitle).toHaveBeenCalledTimes(1);
+        expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+          tabId: 1,
+          title: "ADCP 1.0.0 [NO LIST] (4)",
+        });
+        expect(
+          global.browser.action.setBadgeBackgroundColor
+        ).toHaveBeenCalledTimes(1);
+        // The icon takes the color only while automatic cleaning is on.
+        expect(global.browser.action.setIcon).toHaveBeenCalledTimes(
+          active ? 1 : 0
+        );
+      }
+    );
+
+    it("still reads each tab's count back from its title when no count is given", async () => {
+      global.browser.tabs.query.mockResolvedValue([
+        defaultTab,
+        { ...defaultTab, id: 2 },
+      ]);
+      global.browser.action.getTitle.mockResolvedValue(
+        "ADCP 1.0.0 [NO LIST] (6)"
+      );
+      await checkIfProtected(buildState());
+      await flushPromises();
+      expect(global.browser.action.getTitle).toHaveBeenCalledTimes(2);
+      for (const tabId of [1, 2]) {
+        expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+          tabId,
+          title: "ADCP 1.0.0 [NO LIST] (6)",
+        });
+      }
+    });
+
     it("should show the default icon and blue badge for a whitelisted site in active mode", async () => {
       const state = buildState({
         active: true,
@@ -637,6 +762,10 @@ describe("BrowserActionService", () => {
         buildState({ lists: { default: [expressionFor(ListType.GREY)] } })
       );
       await flushPromises();
+      // No count here, so the title is still read back (#668 keeps it).
+      expect(global.browser.action.getTitle).toHaveBeenCalledWith({
+        tabId: 1,
+      });
       expect(global.browser.action.setTitle).toHaveBeenCalledWith({
         tabId: 1,
         title: "ADCP 1.0.0 [GREY] (7)",
@@ -784,6 +913,15 @@ describe("BrowserActionService", () => {
       expect(session.set).toHaveBeenCalledWith({ [TOOLBAR_PAINTED_KEY]: true });
     });
 
+    it("sets the badge text color once, globally, instead of on every tab (#668)", async () => {
+      await paintToolbarOncePerSession(buildState({ active: true }));
+      await flushPromises();
+      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledTimes(1);
+      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledWith({
+        color: BADGE_TEXT_COLOR,
+      });
+    });
+
     it("paints the grey global icon while automatic cleaning is off", async () => {
       await paintToolbarOncePerSession(buildState({ active: false }));
       expect(global.browser.action.setIcon).toHaveBeenCalledWith({
@@ -800,6 +938,8 @@ describe("BrowserActionService", () => {
       expect(global.browser.tabs.query).not.toHaveBeenCalled();
       expect(global.browser.action.setIcon).not.toHaveBeenCalled();
       expect(global.browser.action.setTitle).not.toHaveBeenCalled();
+      // The browser kept the global text color too (row 16 reads it back).
+      expect(global.browser.action.setBadgeTextColor).not.toHaveBeenCalled();
       expect(session.set).not.toHaveBeenCalled();
     });
 
@@ -825,6 +965,7 @@ describe("BrowserActionService", () => {
         storage.session = session;
       }
       expect(global.browser.tabs.query).toHaveBeenCalledTimes(4);
+      expect(global.browser.action.setBadgeTextColor).toHaveBeenCalledTimes(2);
     });
 
     it("leaves the session unmarked when the paint fails", async () => {
