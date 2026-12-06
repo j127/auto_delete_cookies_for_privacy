@@ -37,7 +37,7 @@ jobs:
           # The Rel pin of the e2e-firefox job in ci.yml, so the shots come
           # from the Firefox the suite tests with the pinned geckodriver
           # (__tests__/store-screenshots-workflow.spec.ts checks they match).
-          firefox-version: "157.0"
+          firefox-version: "161.0.1"
 
       - name: Firefox version
         run: '"$FIREFOX_BIN" --version'
