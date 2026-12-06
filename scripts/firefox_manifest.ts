@@ -29,10 +29,12 @@
  *   supports 120).
  * - browser_specific_settings.gecko: required for AMO. The id is a random
  *   GUID (deliberately carries no account or host name); strict_min_version
- *   140 is the oldest ESR that Mozilla still updates (ESR 128 reached end of
- *   life with 128.14.0 on 2025-08-19), and every API used is available by
- *   Firefox 115; data_collection_permissions is mandatory for new AMO
- *   submissions since 2025-11 — this extension collects nothing.
+ *   140 was the oldest ESR that Mozilla still updated when it was chosen
+ *   (ESR 128 reached end of life with 128.14.0 on 2025-08-19). ESR 140
+ *   ended with 140.17.0 on 2026-09-29 and the minimum stays at 140 by
+ *   choice, so no user loses the extension (#673). Every API used is
+ *   available by Firefox 115; data_collection_permissions is mandatory for
+ *   new AMO submissions since 2025-11 — this extension collects nothing.
  * - browser_specific_settings.gecko_android: the same package also runs on
  *   Firefox for Android (#534), where data_collection_permissions only
  *   exists from 142, so that is the Android minimum. Without this key the

@@ -116,8 +116,10 @@ describe("buildFirefoxManifest", () => {
   });
 
   it("declares ESR 140 as the minimum Firefox", () => {
-    // The oldest ESR that Mozilla still updates (ESR 128 reached end of life
-    // with 128.14.0 on 2025-08-19); also the ESR the e2e-firefox job tests.
+    // Chosen as the oldest ESR that Mozilla still updated (ESR 128 reached
+    // end of life with 128.14.0 on 2025-08-19). ESR 140 itself ended with
+    // 140.17.0 on 2026-09-29; the minimum stays at 140 by choice (#673).
+    // Also the ESR the e2e-firefox job tests.
     expect(FIREFOX_STRICT_MIN_VERSION).toBe("140.0");
   });
 

@@ -126,9 +126,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest ESR that Mozilla still updates and the manifest
-          # still supports (FIREFOX_STRICT_MIN_VERSION); see "Channels"
-          # in docs/testing-firefox.md.
+          # The oldest ESR the manifest still supports
+          # (FIREFOX_STRICT_MIN_VERSION), at its last build: ESR 140 got
+          # no updates after 140.17.0esr (2026-09-29), and the minimum
+          # stays at 140 by choice (#673); see "Channels" in
+          # docs/testing-firefox.md.
           - channel: ESR
             firefox: "140.17.0esr"
           # The current Firefox release.
