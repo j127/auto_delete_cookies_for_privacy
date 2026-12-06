@@ -805,6 +805,16 @@ export const closeTab = async (
   await driver.switchTo().window(probeHandle);
 };
 
+/**
+ * An executeScript result as an array, or [] when it is not one.
+ * executeScript can answer null (or undefined) while a page is still
+ * loading or re-rendering; code inside a waitUntil loop that calls
+ * .some or .map on the raw result would throw a TypeError that escapes the
+ * retry instead of counting as "not ready yet" (#675).
+ */
+export const asArray = <T>(result: unknown): T[] =>
+  Array.isArray(result) ? (result as T[]) : [];
+
 /** Polls fn until it returns true or the timeout elapses. */
 export const waitUntil = async (
   fn: () => Promise<boolean>,

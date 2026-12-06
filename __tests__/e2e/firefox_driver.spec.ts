@@ -22,6 +22,7 @@
  */
 
 import {
+  asArray,
   buildFirefoxOptions,
   CONTEXT_UNLOADED_MESSAGES,
   DOWNLOAD_ATTEMPTS,
@@ -387,5 +388,27 @@ describe("stopBackgroundWith", () => {
     // One ask at t=0, then one per 500 ms poll until past 2000 ms.
     expect(result.attempts).toBe(6);
     expect(steps.clock.t).toBe(2500);
+  });
+});
+
+describe("asArray", () => {
+  // #675: executeScript answered null while the settings page was still
+  // loading, and .some on it threw out of a waitUntil retry loop.
+  it("returns an array result unchanged", () => {
+    const options = [["a", "A"]];
+    expect(asArray(options)).toBe(options);
+  });
+
+  it.each([null, undefined, "text", 3, { length: 1 }])(
+    "returns [] for the non-array result %j",
+    (result) => {
+      expect(asArray(result)).toEqual([]);
+    }
+  );
+
+  it("lets .some keep polling on a null result", () => {
+    expect(asArray<[string, string]>(null).some(([v]) => v === "x")).toBe(
+      false
+    );
   });
 });

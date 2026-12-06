@@ -19,6 +19,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { By, WebElement } from "selenium-webdriver";
 import {
+  asArray,
   closeTab,
   FirefoxSession,
   launchFirefox,
@@ -230,13 +231,18 @@ const openSavedSites = async (): Promise<void> => {
  * The selector's options as [value, label] pairs, read in one script: the
  * options re-render while the container query settles (a container's list
  * shows as orphaned until the query answers), so element handles go stale.
+ * executeScript can answer null while the page is still loading, so a
+ * non-array result reads as no options yet: selectList's retry loop keeps
+ * polling instead of dying on a TypeError (#675).
  */
 const listOptions = async (): Promise<[string, string][]> =>
-  (await session.driver.executeScript(
-    `return [...document.querySelectorAll("#storeIdSelector option")].map(
-      (o) => [o.value, o.textContent]
-    );`
-  )) as [string, string][];
+  asArray<[string, string]>(
+    await session.driver.executeScript(
+      `return [...document.querySelectorAll("#storeIdSelector option")].map(
+        (o) => [o.value, o.textContent]
+      );`
+    )
+  );
 
 /**
  * Picks a list in the "Which list" selector with a real click, once its
