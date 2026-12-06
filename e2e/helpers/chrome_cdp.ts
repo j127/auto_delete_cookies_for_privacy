@@ -31,7 +31,7 @@ import { join, resolve } from "path";
  * the new build. CHROME_BIN overrides it with any Chrome for Testing
  * binary.
  */
-export const PINNED_CHROME_VERSION = "155.0.8059.39";
+export const PINNED_CHROME_VERSION = "158.0.8127.107";
 
 /** Where @puppeteer/browsers puts the executable, per platform. */
 const CHROME_FOR_TESTING_LAYOUT: Record<

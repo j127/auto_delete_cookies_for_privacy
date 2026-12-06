@@ -126,14 +126,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest ESR that Mozilla still updates and the manifest
-          # still supports (FIREFOX_STRICT_MIN_VERSION); see "Channels"
-          # in docs/testing-firefox.md.
+          # The oldest ESR the manifest still supports
+          # (FIREFOX_STRICT_MIN_VERSION), at its last build: ESR 140 got
+          # no updates after 140.17.0esr (2026-09-29), and the minimum
+          # stays at 140 by choice (#673); see "Channels" in
+          # docs/testing-firefox.md.
           - channel: ESR
             firefox: "140.17.0esr"
           # The current Firefox release.
           - channel: Rel
-            firefox: "157.0"
+            firefox: "161.0.1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -250,7 +252,7 @@ jobs:
         id: install-chrome
         run: |
           set -o pipefail
-          path=$(bunx @puppeteer/browsers@3.2.3 install "chrome@$CHROME_VERSION" --path "$CHROME_DIR" --format '{{path}}' | tail -n 1)
+          path=$(bunx @puppeteer/browsers@3.3.0 install "chrome@$CHROME_VERSION" --path "$CHROME_DIR" --format '{{path}}' | tail -n 1)
           test -x "$path"
           echo "path=$path" >> "$GITHUB_OUTPUT"
         env:
