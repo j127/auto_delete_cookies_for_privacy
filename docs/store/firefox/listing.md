@@ -52,7 +52,7 @@ PRIVATE BY DESIGN
 • Open source: https://github.com/j127/auto_delete_cookies_for_privacy
 
 SWITCHING FROM COOKIE AUTODELETE?
-Auto-Delete Cookies for Privacy is a maintained successor to the archived Cookie AutoDelete. Import your existing Cookie AutoDelete settings export on the Import / Export page: your lists carry over, container lists included.
+Auto-Delete Cookies for Privacy is a maintained successor to the unmaintained Cookie AutoDelete. Import your existing Cookie AutoDelete settings export on the Import / Export page: your lists carry over, container lists included.
 
 DETAILS
 • Manifest V3; Firefox 140 (ESR) or newer on desktop, and Firefox for Android 142 or newer. Containers and the right-click menu are desktop only, because Firefox for Android has neither.
