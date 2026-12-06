@@ -43,7 +43,9 @@ describe("StoreBridge", () => {
 
     it("should resolve when no page is open to receive it", async () => {
       global.browser.runtime.sendMessage.mockRejectedValueOnce(
-        new Error("Could not establish connection. Receiving end does not exist.")
+        new Error(
+          "Could not establish connection. Receiving end does not exist."
+        )
       );
       await expect(announceBackgroundStart()).resolves.toBeUndefined();
     });
@@ -186,6 +188,26 @@ describe("StoreBridge", () => {
       });
       handleBridgeConnection(store, port as any);
       expect(() => emitChange()).not.toThrow();
+    });
+
+    it("should unsubscribe a port that was closed before it connected (#667)", () => {
+      // The browser never reports that disconnect: the failed push must
+      // stop the store from pushing to the dead port.
+      const { store, unsubscribe } = makeStore({ v: 1 });
+      const port = makePort();
+      port.postMessage.mockImplementation(() => {
+        throw new Error("Attempt to postMessage on disconnected port");
+      });
+      handleBridgeConnection(store, port as any);
+      expect(unsubscribe).toHaveBeenCalled();
+    });
+
+    it("should stay subscribed while pushes go through", () => {
+      const { store, emitChange, unsubscribe } = makeStore({ v: 1 });
+      const port = makePort();
+      handleBridgeConnection(store, port as any);
+      emitChange();
+      expect(unsubscribe).not.toHaveBeenCalled();
     });
   });
 });

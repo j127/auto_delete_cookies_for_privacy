@@ -81,6 +81,12 @@ export const handleBridgeConnection = (
     } catch {
       // Port closed mid-notify (popup closed / page navigated); the
       // onDisconnect handler below performs the unsubscribe.
+      // Unless the port closed before that handler was added: a page that
+      // dispatches while the background is stopped opens a port, then
+      // replaces it when the start is announced (#667), while this start
+      // may still be in init. The browser never reports that disconnect, so
+      // the failed push unsubscribes itself.
+      unsubscribe();
     }
   };
   const unsubscribe = store.subscribe(push);
