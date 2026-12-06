@@ -122,6 +122,30 @@ afterAll(async () => {
   await fixture?.stop();
 });
 
+describe("row 19: the site tab's own paint", () => {
+  // #668: the tab's paint after its cookie count writes the title from the
+  // list and the count without reading it back, and leaves the badge text
+  // color to the global value the session's paint set once.
+  it("shows the list and count in the title and the badge text in white", async () => {
+    const { driver, probeHandle } = session;
+    await driver.switchTo().window(probeHandle);
+    const shown = (await driver.executeAsyncScript(`
+      const done = arguments[arguments.length - 1];
+      (async () => {
+        const [tab] = await browser.tabs.query({ url: "http://localhost/*" });
+        return {
+          title: await browser.action.getTitle({ tabId: tab.id }),
+          tabTextColor: await browser.action.getBadgeTextColor({ tabId: tab.id }),
+          globalTextColor: await browser.action.getBadgeTextColor({}),
+        };
+      })().then(done, (e) => done({ error: String(e) }));
+    `)) as Record<string, unknown>;
+    expect(shown.title).toMatch(/ \[NO LIST\] \(\d+\)$/);
+    expect(shown.tabTextColor).toEqual([255, 255, 255, 255]);
+    expect(shown.globalTextColor).toEqual([255, 255, 255, 255]);
+  }, 30000);
+});
+
 describe("row 19: toolbar repaint after a keep-list change", () => {
   beforeEach(async () => {
     // Every case starts from empty lists and an unmatched tab.

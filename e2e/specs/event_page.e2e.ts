@@ -169,6 +169,26 @@ const toolbarOf = async (tabId: number): Promise<Toolbar> => {
   return { ...shown, icon: icon ?? undefined };
 };
 
+/**
+ * The badge text color as one tab shows it and as the global value the
+ * session's paint sets (#668: no tab gets its own, every tab falls back
+ * to the global one).
+ */
+const badgeTextColors = (
+  tabId: number
+): Promise<{ tab: number[]; global: number[] }> =>
+  inProbe(
+    session,
+    `return {
+       tab: await browser.action.getBadgeTextColor({ tabId: args[0] }),
+       global: await browser.action.getBadgeTextColor({}),
+     };`,
+    tabId
+  ) as Promise<{ tab: number[]; global: number[] }>;
+
+const WHITE = [255, 255, 255, 255];
+const SENTINEL_TEXT_COLOR = [4, 5, 6, 255];
+
 /** Puts the sentinel on a tab, from the probe (settings) page. */
 const setSentinel = (tabId: number): Promise<unknown> =>
   inProbe(
@@ -366,12 +386,28 @@ describe("row 16: event page restart", () => {
       // Let anything that tab load started settle before the sentinel.
       await new Promise((done) => setTimeout(done, 3000));
       expect((await sessionStorage()).toolbarPainted).toBe(true);
+      expect(await badgeTextColors(tabId)).toEqual({
+        tab: WHITE,
+        global: WHITE,
+      });
 
       await setSentinel(tabId);
+      // The global badge text color gets a sentinel of its own: the
+      // session's paint sets it only once (#668), so a restart must find
+      // it as it was.
+      await inProbe(
+        session,
+        `await browser.action.setBadgeTextColor({ color: args[0] }); return true;`,
+        SENTINEL_TEXT_COLOR
+      );
       const sentinel = { ...SENTINEL, icon: SENTINEL_ICON };
       expect(await toolbarOf(tabId)).toEqual(sentinel);
       await restartAndSettle();
       expect(await toolbarOf(tabId)).toEqual(sentinel);
+      expect(await badgeTextColors(tabId)).toEqual({
+        tab: SENTINEL_TEXT_COLOR,
+        global: SENTINEL_TEXT_COLOR,
+      });
 
       // Without the mark (as at a browser start, install or update, which
       // empty storage.session) the start paints every tab again.
@@ -388,6 +424,10 @@ describe("row 16: event page restart", () => {
       );
       expect(repainted.icon).toBeDefined();
       expect(repainted.icon).not.toBe(SENTINEL_ICON);
+      expect(await badgeTextColors(tabId)).toEqual({
+        tab: WHITE,
+        global: WHITE,
+      });
       expect((await sessionStorage()).toolbarPainted).toBe(true);
     } finally {
       await closeTab(session, tab);
