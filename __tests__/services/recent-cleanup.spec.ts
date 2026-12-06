@@ -3,6 +3,7 @@
  * Copyright (c) 2026 j127. Licensed under MIT (see LICENSE).
  */
 import RecentCleanup from "@/services/recent-cleanup";
+import { SESSION_WRITE_DELAY_MS } from "@/services/session-write";
 
 const sessionGet = global.browser.storage.session.get;
 const sessionSet = global.browser.storage.session.set;
@@ -13,10 +14,18 @@ const runCleanup = (domains: string[], now = 1000) => {
   RecentCleanup.cleanupFinished(domains, now);
 };
 
+/** Lets the coalesced storage.session write (./session-write.ts) happen. */
+const settleWrites = () => vi.advanceTimersByTime(SESSION_WRITE_DELAY_MS);
+
 describe("RecentCleanup", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     RecentCleanup.reset();
     sessionSet.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe("cleanupFinished()", () => {
@@ -75,6 +84,7 @@ describe("RecentCleanup", () => {
     it("persists both lists to storage.session", () => {
       RecentCleanup.noteTabDomainLeft("ebay.com.au");
       RecentCleanup.noteTabDomainLeft("other.com");
+      settleWrites();
       expect(sessionSet).toHaveBeenLastCalledWith({
         recentCleanup: {
           leftTabDomains: ["ebay.com.au", "other.com"],
@@ -82,6 +92,7 @@ describe("RecentCleanup", () => {
         },
       });
       runCleanup(["ebay.com.au"], 1000);
+      settleWrites();
       expect(sessionSet).toHaveBeenLastCalledWith({
         recentCleanup: {
           leftTabDomains: ["other.com"],
@@ -94,9 +105,33 @@ describe("RecentCleanup", () => {
       RecentCleanup.noteTabDomainLeft("ebay.com.au");
       runCleanup(["ebay.com.au"], 1000);
       runCleanup([], 1000 + RecentCleanup.WINDOW_MS);
+      settleWrites();
       expect(sessionSet).toHaveBeenLastCalledWith({
         recentCleanup: { leftTabDomains: [], recentlyCleaned: {} },
       });
+    });
+
+    it("writes changes that come together once, with the latest lists", () => {
+      RecentCleanup.noteTabDomainLeft("ebay.com.au");
+      RecentCleanup.noteTabDomainLeft("other.com");
+      runCleanup(["ebay.com.au"], 1000);
+      expect(sessionSet).not.toHaveBeenCalled();
+      settleWrites();
+      expect(sessionSet).toHaveBeenCalledTimes(1);
+      expect(sessionSet).toHaveBeenCalledWith({
+        recentCleanup: {
+          leftTabDomains: ["other.com"],
+          recentlyCleaned: { "ebay.com.au": 1000 + RecentCleanup.WINDOW_MS },
+        },
+      });
+    });
+
+    it("writes a pending copy at once when flushed (runtime.onSuspend)", async () => {
+      RecentCleanup.noteTabDomainLeft("ebay.com.au");
+      await RecentCleanup.flushSessionWrite();
+      expect(sessionSet).toHaveBeenCalledTimes(1);
+      settleWrites();
+      expect(sessionSet).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -104,12 +139,15 @@ describe("RecentCleanup", () => {
     it("ignores an empty or missing domain", () => {
       RecentCleanup.noteTabDomainLeft("");
       RecentCleanup.noteTabDomainLeft(undefined);
+      settleWrites();
       expect(sessionSet).not.toHaveBeenCalled();
     });
 
     it("does not write again for a domain it already noted", () => {
       RecentCleanup.noteTabDomainLeft("ebay.com.au");
+      settleWrites();
       RecentCleanup.noteTabDomainLeft("ebay.com.au");
+      settleWrites();
       expect(sessionSet).toHaveBeenCalledTimes(1);
     });
 
@@ -118,7 +156,7 @@ describe("RecentCleanup", () => {
       expect(() =>
         RecentCleanup.noteTabDomainLeft("ebay.com.au")
       ).not.toThrow();
-      await Promise.resolve();
+      await expect(RecentCleanup.flushSessionWrite()).resolves.toBeUndefined();
     });
   });
 

@@ -313,6 +313,22 @@ export interface ChromeTab {
   sessionId: string;
 }
 
+/**
+ * The target of extensionId's background service worker, or undefined
+ * while it is stopped. Exported for the unit spec.
+ */
+export const workerTargetFor = (
+  targets: TargetInfo[],
+  extensionId: string,
+  backgroundPath = "/bundles/background.js"
+): TargetInfo | undefined =>
+  targets.find(
+    (target) =>
+      target.type === "service_worker" &&
+      target.url.startsWith(`chrome-extension://${extensionId}/`) &&
+      new URL(target.url).pathname === backgroundPath
+  );
+
 /** What a page on an origin can see of that origin's storage. */
 export interface OriginStorage {
   origin: string;
@@ -615,3 +631,69 @@ export const activityLogLength = async (
 ): Promise<number> =>
   (await storeState<{ activityLog?: unknown[] }>(session)).activityLog
     ?.length ?? 0;
+
+/** The running background service worker's target, if one runs. */
+const workerTarget = async (
+  session: ChromeSession
+): Promise<TargetInfo | undefined> => {
+  const { targetInfos } = await session.cdp.send<{
+    targetInfos: TargetInfo[];
+  }>("Target.getTargets");
+  return workerTargetFor(targetInfos, session.extensionId);
+};
+
+/**
+ * When the running background service worker started (its
+ * performance.timeOrigin), or undefined while it is stopped. It attaches
+ * only to read that and detaches again: an attached DevTools session
+ * keeps a worker from stopping.
+ */
+export const workerTimeOrigin = async (
+  session: ChromeSession
+): Promise<number | undefined> => {
+  const target = await workerTarget(session);
+  if (!target) return undefined;
+  const { sessionId } = await session.cdp.send<{ sessionId: string }>(
+    "Target.attachToTarget",
+    { targetId: target.targetId, flatten: true }
+  );
+  try {
+    const reply = await session.cdp.send<{ result: { value?: number } }>(
+      "Runtime.evaluate",
+      { expression: "performance.timeOrigin", returnByValue: true },
+      sessionId
+    );
+    return reply.result.value;
+  } finally {
+    await session.cdp
+      .send("Target.detachFromTarget", { sessionId })
+      .catch(() => undefined);
+  }
+};
+
+/**
+ * Stops the extension's background service worker, as Chrome does once it
+ * has been idle for 30 seconds, and returns once a new one runs. Closing
+ * the worker's target stops it the way Puppeteer's worker.close() does.
+ * The settings page kept open as the probe then reconnects its store
+ * bridge (src/redux/ui-store-bridge.ts), which starts the worker again, as
+ * any extension event would. Fails if no new worker starts.
+ */
+export const restartServiceWorker = async (
+  session: ChromeSession,
+  timeoutMs = 15000
+): Promise<void> => {
+  const before = await waitFor(() => workerTimeOrigin(session), timeoutMs);
+  const target = await workerTarget(session);
+  if (before === undefined || !target) {
+    throw new Error("the extension's service worker is not running");
+  }
+  await session.cdp.send("Target.closeTarget", { targetId: target.targetId });
+  const restarted = await waitFor(async () => {
+    const now = await workerTimeOrigin(session);
+    return now !== undefined && now !== before;
+  }, timeoutMs);
+  if (!restarted) {
+    throw new Error("the extension's service worker did not start again");
+  }
+};

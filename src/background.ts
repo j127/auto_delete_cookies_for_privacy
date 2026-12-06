@@ -28,7 +28,7 @@ import {
 import AlarmEvents from "./services/alarm-events";
 import {
   checkIfProtected,
-  setGlobalIcon,
+  paintToolbarOncePerSession,
 } from "./services/browser-action-service";
 import CarriedOpenTabs from "./services/carried-open-tabs";
 import { returnContainersOfOpenTabDomains } from "./services/cleanup-service";
@@ -160,11 +160,11 @@ const init = async (): Promise<AppStore> => {
   // it (that's exactly how a bad icon path once turned into blank popup and
   // settings pages). Cookie cleanup works without icons or menus.
   try {
-    await setGlobalIcon(
-      getSetting(store.getState(), SettingID.ACTIVE_MODE) as boolean
-    );
-
-    await checkIfProtected(store.getState());
+    // The global icon, then every open tab (setGlobalIcon, then
+    // checkIfProtected), once per browser session: a wake-up after idle
+    // suspension finds the toolbar as the last background left it, so it
+    // skips the paint (see paintToolbarOncePerSession).
+    await paintToolbarOncePerSession(store.getState());
 
     if (browser.contextMenus) {
       await ContextMenuEvents.menuInit();
@@ -453,6 +453,18 @@ browser.alarms.onAlarm.addListener(async (alarm) => {
     PauseService.onAlarm();
   }
 });
+
+// The coalesced storage.session copies of the tab->domain map and the
+// recently cleaned sites (src/services/session-write.ts) land within half
+// a second of a change, long before an idle stop. Where the browser
+// announces the stop, a pending copy is written at once. Guarded: the
+// event is missing where a browser has no runtime.onSuspend.
+if (browser.runtime.onSuspend) {
+  browser.runtime.onSuspend.addListener(() => {
+    void TabEvents.flushSessionWrite();
+    void RecentCleanup.flushSessionWrite();
+  });
+}
 
 // The keyboard shortcut (#555), which has no key until the user assigns
 // one. Firefox for Android has no commands API, hence the guard.

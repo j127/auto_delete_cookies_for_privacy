@@ -135,7 +135,7 @@ const apis = {
       "reload",
       "sendMessage",
     ],
-    events: ["onConnect", "onInstalled", "onMessage", "onStartup"],
+    events: ["onConnect", "onInstalled", "onMessage", "onStartup", "onSuspend"],
   },
   scripting: {
     fn: ["executeScript"],

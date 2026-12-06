@@ -39,6 +39,7 @@ import {
   withAnyFirstPartyDomain,
 } from "./libs";
 import RecentCleanup from "./recent-cleanup";
+import { CoalescedSessionWrite } from "./session-write";
 import StoreUser from "./store-user";
 
 /** Whether url is a web page the browser can store site data for. */
@@ -592,14 +593,28 @@ export default class TabEvents extends StoreUser {
       (data.tabToDomain as { [key: number]: string }) || {};
   };
 
-  /** Write-through persistence for the in-memory tabToDomain cache. */
+  /**
+   * Write-through persistence for the in-memory tabToDomain cache. The
+   * writes are coalesced: one write of the whole map per
+   * SESSION_WRITE_DELAY_MS, not one per tab change, which matters when
+   * many tabs load at once (see ./session-write.ts). The missing-
+   * storage.session and test-mock guard moved there with the write.
+   */
   protected static persistTabToDomain(): void {
-    // Promise.resolve guards both a missing storage.session and non-promise
-    // returns from test mocks.
-    Promise.resolve(
-      browser.storage.session?.set({ tabToDomain: TabEvents.tabToDomain })
-    ).catch(() => undefined);
+    TabEvents.tabToDomainWrite.schedule();
   }
+
+  /** Writes a pending tabToDomain copy now (runtime.onSuspend). */
+  public static flushSessionWrite(): Promise<void> {
+    return TabEvents.tabToDomainWrite.flush();
+  }
+
+  // The coalesced storage.session copy of tabToDomain, read when it is
+  // written, so it always carries the latest map.
+  protected static tabToDomainWrite = new CoalescedSessionWrite(
+    "tabToDomain",
+    () => TabEvents.tabToDomain
+  );
 
   // Add a delay to prevent multiple spawns of the browsingDataCleanup cookie
   // In-memory is fine in MV3: it guards a 750ms window armed right after an

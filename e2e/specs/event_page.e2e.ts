@@ -13,11 +13,16 @@
  * does (Extension.terminateBackground in chrome context), checks that a
  * new background document took over, and then uses the extension again.
  * Waiting out the real idle timeout stays a manual variant of the row.
+ * The toolbar is the exception: Firefox itself keeps each tab's action
+ * title, badge and icon while the background is stopped, so a restart
+ * leaves them alone and only a new browser session repaints every tab
+ * (paintToolbarOncePerSession).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   closeTab,
   FirefoxSession,
+  inChrome,
   inProbe,
   launchFirefox,
   openTab,
@@ -28,6 +33,7 @@ import {
   waitUntil,
 } from "../helpers/firefox_driver";
 import { FixtureServer, startFixtureServer } from "../helpers/fixture_server";
+import { FIREFOX_ADDON_ID } from "../../scripts/firefox_manifest";
 
 interface ProbeCookie {
   name: string;
@@ -114,6 +120,85 @@ const cachedContainerNames = async (): Promise<Record<string, string>> => {
   return Object.fromEntries(
     Object.entries(cache).map(([id, info]) => [id, info.name ?? ""])
   );
+};
+
+interface Toolbar {
+  title: string;
+  badgeText: string;
+  badgeBackgroundColor: number[];
+  /** The tab's own icon, or undefined while it shows the global one. */
+  icon?: string;
+}
+
+const SENTINEL_ICON = "/icons/icon_48_yellow.png";
+const SENTINEL = {
+  title: "row16 sentinel",
+  badgeText: "R16",
+  badgeBackgroundColor: [1, 2, 3, 255],
+};
+
+/**
+ * What the toolbar shows for one tab. The WebExtensions API has no getter
+ * for a tab's icon, so that is read from Firefox's own action data in
+ * chrome context, where setIcon stores it as a moz-extension:// URL.
+ */
+const toolbarOf = async (tabId: number): Promise<Toolbar> => {
+  const shown = (await inProbe(
+    session,
+    `const tabId = args[0];
+     return {
+       title: await browser.action.getTitle({ tabId }),
+       badgeText: await browser.action.getBadgeText({ tabId }),
+       badgeBackgroundColor: await browser.action.getBadgeBackgroundColor({ tabId }),
+     };`,
+    tabId
+  )) as Toolbar;
+  const icon = (await inChrome(
+    session,
+    `const { ExtensionParent } = ChromeUtils.importESModule(
+       "resource://gre/modules/ExtensionParent.sys.mjs"
+     );
+     const extension = WebExtensionPolicy.getByID(args[0]).extension;
+     const { action } = ExtensionParent.apiManager.global.browserActionFor(extension);
+     const nativeTab = extension.tabManager.get(args[1]).nativeTab;
+     const icon = action.tabContext.get(nativeTab).icon;
+     return icon ? new URL(icon[48]).pathname : null;`,
+    FIREFOX_ADDON_ID,
+    tabId
+  )) as string | null;
+  return { ...shown, icon: icon ?? undefined };
+};
+
+/** Puts the sentinel on a tab, from the probe (settings) page. */
+const setSentinel = (tabId: number): Promise<unknown> =>
+  inProbe(
+    session,
+    `const tabId = args[0];
+     await browser.action.setTitle({ tabId, title: args[1].title });
+     await browser.action.setBadgeText({ tabId, text: args[1].badgeText });
+     await browser.action.setBadgeBackgroundColor({
+       tabId,
+       color: args[1].badgeBackgroundColor,
+     });
+     await browser.action.setIcon({ tabId, path: { 48: args[2] } });
+     return true;`,
+    tabId,
+    SENTINEL,
+    SENTINEL_ICON
+  );
+
+/**
+ * Restarts the background and waits until the new one has started: the
+ * store bridge answers only after the background's init, and the init's
+ * paint calls are not awaited one by one.
+ */
+const restartAndSettle = async (): Promise<void> => {
+  await restartBackground();
+  await inProbe(
+    session,
+    `return Boolean(await browser.runtime.sendMessage({ type: "@@STORE_UPDATE_STATE" }));`
+  );
+  await new Promise((done) => setTimeout(done, 1000));
 };
 
 beforeAll(async () => {
@@ -263,5 +348,49 @@ describe("row 16: event page restart", () => {
       );
     }
     expect(kept).toBe(true);
+  }, 120000);
+
+  it("keeps each tab's toolbar across the restart, and repaints it only in a new browser session", async () => {
+    const tab = await openTab(session, `${fixture.primary}/`);
+    try {
+      const tabId = (await inProbe(
+        session,
+        `const tabs = await browser.tabs.query({ url: "http://localhost/*" });
+         return tabs[0].id;`
+      )) as number;
+      const painted = await waitUntil(
+        async () => (await toolbarOf(tabId)).title.includes("[NO LIST]"),
+        30000
+      );
+      expect(painted, "the tab's own paint").toBe(true);
+      // Let anything that tab load started settle before the sentinel.
+      await new Promise((done) => setTimeout(done, 3000));
+      expect((await sessionStorage()).toolbarPainted).toBe(true);
+
+      await setSentinel(tabId);
+      const sentinel = { ...SENTINEL, icon: SENTINEL_ICON };
+      expect(await toolbarOf(tabId)).toEqual(sentinel);
+      await restartAndSettle();
+      expect(await toolbarOf(tabId)).toEqual(sentinel);
+
+      // Without the mark (as at a browser start, install or update, which
+      // empty storage.session) the start paints every tab again.
+      await inProbe(
+        session,
+        `await browser.storage.session.remove("toolbarPainted"); return true;`
+      );
+      await setSentinel(tabId);
+      await restartAndSettle();
+      const repainted = await toolbarOf(tabId);
+      expect(repainted.title).toMatch(/\[NO LIST\] \(\d+\)$/);
+      expect(repainted.badgeBackgroundColor).not.toEqual(
+        SENTINEL.badgeBackgroundColor
+      );
+      expect(repainted.icon).toBeDefined();
+      expect(repainted.icon).not.toBe(SENTINEL_ICON);
+      expect((await sessionStorage()).toolbarPainted).toBe(true);
+    } finally {
+      await closeTab(session, tab);
+    }
   }, 120000);
 });
