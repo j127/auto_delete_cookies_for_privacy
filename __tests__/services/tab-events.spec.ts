@@ -168,6 +168,35 @@ describe("TabEvents", () => {
       expect(spyBrowserActions.checkIfProtected.mock.calls[0][2]).toBe(1);
     });
 
+    // #668: what one count pass costs in toolbar calls. The title is
+    // written from the list and the fresh count, with no getTitle, and
+    // the badge text color is global (set by the session's paint).
+    it("paints the tab with one call per toolbar value and reads nothing back", async () => {
+      await TabEvents.getAllCookieActions({
+        ...sampleTab,
+        id: 7,
+        url: "http://domain.com",
+      });
+      expect(global.browser.action.getTitle).not.toHaveBeenCalled();
+      expect(global.browser.action.setBadgeTextColor).not.toHaveBeenCalled();
+      expect(global.browser.action.setTitle).toHaveBeenCalledTimes(1);
+      expect(global.browser.action.setTitle).toHaveBeenCalledWith({
+        tabId: 7,
+        title: expect.stringMatching(/ 0\.12\.34 \[NO LIST\] \(1\)$/),
+      });
+      expect(
+        global.browser.action.setBadgeBackgroundColor
+      ).toHaveBeenCalledWith({ color: "red", tabId: 7 });
+      expect(global.browser.action.setBadgeText).toHaveBeenCalledWith({
+        tabId: 7,
+        text: "1",
+      });
+      expect(
+        global.browser.action.setBadgeBackgroundColor
+      ).toHaveBeenCalledTimes(1);
+      expect(global.browser.action.setBadgeText).toHaveBeenCalledTimes(1);
+    });
+
     it("should create a cookie if clean cache was enabled and no ADCP marker cookie was found", async () => {
       when(global.browser.cookies.getAll)
         .calledWith({ domain: "cookie.net", storeId: "0", partitionKey: {} })

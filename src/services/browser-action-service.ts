@@ -32,7 +32,18 @@ const ignoreMissingTab = (result: Promise<unknown> | void): void => {
   });
 };
 
-// Show the # of cookies in icon
+/**
+ * The badge text color, the same on every tab. It is set once, without a
+ * tabId, by the session's toolbar paint (paintToolbarOncePerSession);
+ * every tab's badge falls back to that global value, and a navigation,
+ * which clears a tab's own badge values, leaves it alone. It used to be
+ * set again on every tab paint, one call per tab for a value that never
+ * changes (#668).
+ */
+export const BADGE_TEXT_COLOR = "white";
+
+// Show the # of cookies in icon. The text color is the global one
+// (BADGE_TEXT_COLOR).
 export const showNumberOfCookiesInIcon = (
   tab: browser.tabs.Tab,
   cookieLength: number
@@ -42,14 +53,6 @@ export const showNumberOfCookiesInIcon = (
       browser.action.setBadgeText({
         tabId: tab.id,
         text: `${cookieLength === 0 ? "" : cookieLength.toString()}`,
-      })
-    );
-  }
-  if (browser.action.setBadgeTextColor) {
-    ignoreMissingTab(
-      browser.action.setBadgeTextColor({
-        color: "white",
-        tabId: tab.id,
       })
     );
   }
@@ -66,17 +69,27 @@ export const showNumberOfCookiesInTitle = async (
   const mf = browser.runtime.getManifest();
   const tabTitle = `${mf.name} ${mf.version}`;
 
-  let curTitle: string;
-  try {
-    curTitle = await browser.action.getTitle({
-      tabId: tab.id,
-    });
-  } catch (e) {
-    // The tab closed while this paint was queued; skip it entirely.
-    if (isMissingTabError(e)) return;
-    throw e;
+  // The current title is read only for what the caller does not pass. A
+  // tab's own paint after its cookie count (TabEvents.getAllCookieActions)
+  // passes both the list and the count, so the new title is known without
+  // asking the browser what the tab shows, and the getTitle call is
+  // skipped (#668). The paints without a count (the store-change repaint,
+  // repaintChangedTabs, and the session's paint of every tab) still read
+  // the count back from the title.
+  let curData: RegExpExecArray | null = null;
+  if (otherInfo.cookieLength === undefined || !otherInfo.listType) {
+    let curTitle: string;
+    try {
+      curTitle = await browser.action.getTitle({
+        tabId: tab.id,
+      });
+    } catch (e) {
+      // The tab closed while this paint was queued; skip it entirely.
+      if (isMissingTabError(e)) return;
+      throw e;
+    }
+    curData = /\[(.*)] \((\d*)\)/.exec(curTitle);
   }
-  const curData = /\[(.*)] \((\d*)\)/.exec(curTitle);
   const newData = {
     // ?? not ||: a fresh count of 0 is authoritative and must replace a
     // stale non-zero count parsed back out of the current title (#101).
@@ -160,6 +173,16 @@ export const setGlobalIcon = async (enabled: boolean): Promise<void> => {
         );
       }
     }
+  }
+};
+
+/**
+ * Sets the badge text color for every tab at once (BADGE_TEXT_COLOR): no
+ * tabId, so each tab's badge falls back to it.
+ */
+export const setGlobalBadgeTextColor = async (): Promise<void> => {
+  if (browser.action.setBadgeTextColor) {
+    await browser.action.setBadgeTextColor({ color: BADGE_TEXT_COLOR });
   }
 };
 
@@ -285,19 +308,22 @@ export const TOOLBAR_PAINTED_KEY = "toolbarPainted";
 
 /**
  * The toolbar paint a background start does: the global icon for the
- * automatic-cleaning state, then every normal tab's icon, title and badge
- * color (setGlobalIcon, then checkIfProtected with no tab). It runs once
- * per browser session, which storage.session marks: at a browser start,
- * install, update, enable or reload, each of which empties
- * storage.session. A wake-up after the event page or service worker was
- * stopped for being idle skips it. The browser keeps each tab's icon,
- * title and badge while the background is stopped (checked on Firefox
- * and Chrome: e2e matrix row 16 and e2e/chromium/toolbar_restart.e2e.ts),
- * and nothing the paint reads can change while no background runs: the
- * keep lists and settings only change through it, and a tab that loads
- * wakes it and is painted by its own events. Repainting on every wake-up
- * cost four calls per open tab, so a burst of 250 tabs that woke the
- * background made about 1000 extra calls, each leaving garbage behind.
+ * automatic-cleaning state and the global badge text color
+ * (BADGE_TEXT_COLOR), then every normal tab's icon, title and badge color
+ * (setGlobalIcon, setGlobalBadgeTextColor, then checkIfProtected with no
+ * tab). It runs once per browser session, which storage.session marks: at
+ * a browser start, install, update, enable or reload, each of which
+ * empties storage.session. A wake-up after the event page or service
+ * worker was stopped for being idle skips it. The browser keeps each tab's
+ * icon, title and badge while the background is stopped, and the global
+ * values with them (checked on Firefox and Chrome: e2e matrix row 16 and
+ * e2e/chromium/toolbar_restart.e2e.ts, which also read the badge text
+ * color back), and nothing the paint reads can change while no background
+ * runs: the keep lists and settings only change through it, and a tab
+ * that loads wakes it and is painted by its own events. Repainting on
+ * every wake-up cost four calls per open tab, so a burst of 250 tabs that
+ * woke the background made about 1000 extra calls, each leaving garbage
+ * behind.
  *
  * Without storage.session (or when reading it fails) it paints on every
  * start, as before. The flag is set only after the paint, so a start that
@@ -316,6 +342,7 @@ export const paintToolbarOncePerSession = async (
     }
   }
   await setGlobalIcon(state.settings[SettingID.ACTIVE_MODE].value as boolean);
+  await setGlobalBadgeTextColor();
   await checkIfProtected(state);
   await Promise.resolve(session?.set({ [TOOLBAR_PAINTED_KEY]: true })).catch(
     () => undefined
