@@ -13,6 +13,7 @@
 import * as React from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { updateSetting } from "@/redux/actions";
+import { onBackgroundStarted } from "@/redux/ui-store-bridge";
 import ContextualIdentityEvents from "@/services/contextual-identity-events";
 import PrivateWindowEvents from "@/services/private-window-events";
 import { browserCapabilities } from "@/services/browser-capabilities";
@@ -69,7 +70,9 @@ const App: React.FunctionComponent = () => {
   // private tab closes (#537), and no session there shows a normal window.
   const [keepStaysSaved, setKeepStaysSaved] = React.useState(false);
   // Bumped after an external port disconnect so the port effect re-runs and
-  // reconnects.
+  // reconnects. Since #667 it is bumped when a starting background announces
+  // itself, not when the port closes: reconnecting then started a new
+  // background every time the browser stopped an idle one.
   const [reconnectAttempt, setReconnectAttempt] = React.useState(0);
   // Bumped on every cookie-count ping; tells the site-data panel to
   // re-collect (every clean sets the marker cookie, so cleans ping too).
@@ -163,8 +166,8 @@ const App: React.FunctionComponent = () => {
     // effect instance is cleaned up (unmount or re-run).
     let cancelled = false;
     // Pending reconnect, if any; cleared on cleanup so an unmounted popup
-    // leaves no timer behind.
-    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    // leaves no timer behind. There is no such timer since #667: the port
+    // no longer reconnects on a timer after it closes (see onDisconnect).
     const newPort = browser.runtime.connect({
       name: `popupADCP_${hostname},${storeId.replace(",", "-")}`,
     });
@@ -182,25 +185,35 @@ const App: React.FunctionComponent = () => {
           `Disconnected due to an error: ${browser.runtime.lastError}`
         );
       }
+      // A port this effect instance already closed must not clear the ref
+      // of the port that replaced it.
+      if (cancelled) return;
       portRef.current = null;
       // MV3: the background service worker may have idled out, which
       // closes the port. Bump reconnectAttempt to reconnect (the effect
       // re-runs and recreates the port), which also wakes the worker.
-      if (!cancelled) {
-        reconnectTimer = setTimeout(() => {
-          if (!cancelled) setReconnectAttempt((attempt) => attempt + 1);
-        }, 250);
-      }
+      // Since #667 the bump waits for the next background start (the
+      // effect below) instead of following the disconnect. A cookie change
+      // wakes the background, which then announces itself, and the new
+      // port's first message recounts.
     });
     return () => {
       cancelled = true;
-      if (reconnectTimer !== undefined) clearTimeout(reconnectTimer);
       if (portRef.current) {
         portRef.current.disconnect();
         portRef.current = null;
       }
     };
   }, [tab, storeId, reconnectAttempt, setPopupCookieCount]);
+
+  // Reconnects the cookie-count port when a background start announces
+  // itself (#667), even if a port is open: that one may belong to the
+  // background that just stopped.
+  React.useEffect(
+    () =>
+      onBackgroundStarted(() => setReconnectAttempt((attempt) => attempt + 1)),
+    []
+  );
 
   if (!tab) {
     return "Loading";

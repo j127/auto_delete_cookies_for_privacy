@@ -672,23 +672,64 @@ export const workerTimeOrigin = async (
 };
 
 /**
+ * Whether the extension's background service worker runs. Reading the
+ * target list attaches to nothing, so it neither wakes the worker nor
+ * keeps it running.
+ */
+export const workerRunning = async (session: ChromeSession): Promise<boolean> =>
+  (await workerTarget(session)) !== undefined;
+
+/**
+ * Stops the extension's background service worker, as Chrome does once it
+ * has been idle for 30 seconds, and returns once it is gone. Closing the
+ * worker's target stops it the way Puppeteer's worker.close() does. Fails
+ * if no worker runs or it does not stop. A worker that starts again right
+ * away is a new target, so it does not count as this one still running:
+ * the caller checks for that with workerRunning.
+ */
+export const stopServiceWorker = async (
+  session: ChromeSession,
+  timeoutMs = 15000
+): Promise<void> => {
+  const target = await waitFor(() => workerTarget(session), timeoutMs);
+  if (!target) {
+    throw new Error("the extension's service worker is not running");
+  }
+  await session.cdp.send("Target.closeTarget", { targetId: target.targetId });
+  const stopped = await waitFor(
+    async () => (await workerTarget(session))?.targetId !== target.targetId,
+    timeoutMs
+  );
+  if (!stopped) {
+    throw new Error("the extension's service worker did not stop");
+  }
+};
+
+/**
  * Stops the extension's background service worker, as Chrome does once it
  * has been idle for 30 seconds, and returns once a new one runs. Closing
  * the worker's target stops it the way Puppeteer's worker.close() does.
  * The settings page kept open as the probe then reconnects its store
  * bridge (src/redux/ui-store-bridge.ts), which starts the worker again, as
  * any extension event would. Fails if no new worker starts.
+ *
+ * Since #667 the page no longer reconnects as soon as its port closes:
+ * that started the worker again every time Chrome stopped it, so the open
+ * page kept it from ever staying stopped. A store-bridge message from the
+ * page wakes it instead, as a dispatch from the page does.
  */
 export const restartServiceWorker = async (
   session: ChromeSession,
   timeoutMs = 15000
 ): Promise<void> => {
   const before = await waitFor(() => workerTimeOrigin(session), timeoutMs);
-  const target = await workerTarget(session);
-  if (before === undefined || !target) {
+  if (before === undefined) {
     throw new Error("the extension's service worker is not running");
   }
-  await session.cdp.send("Target.closeTarget", { targetId: target.targetId });
+  await stopServiceWorker(session, timeoutMs);
+  await session.probeEval(
+    `chrome.runtime.sendMessage({ type: "@@STORE_UPDATE_STATE" }).then(() => true, () => false)`
+  );
   const restarted = await waitFor(async () => {
     const now = await workerTimeOrigin(session);
     return now !== undefined && now !== before;

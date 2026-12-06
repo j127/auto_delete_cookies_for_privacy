@@ -4,7 +4,12 @@
  * Licensed under MIT (see LICENSE).
  */
 
-import { CONNECTION_NAME, DISPATCH, UPDATE_STATE } from "./store-bridge";
+import {
+  BACKGROUND_STARTED,
+  CONNECTION_NAME,
+  DISPATCH,
+  UPDATE_STATE,
+} from "./store-bridge";
 
 /**
  * UI half of the store bridge (popup and settings pages). Drop-in for
@@ -16,6 +21,22 @@ import { CONNECTION_NAME, DISPATCH, UPDATE_STATE } from "./store-bridge";
  * it dies, every port closes and a long-lived settings tab would otherwise
  * freeze on stale state forever. Reconnecting both revives the push channel
  * and wakes the service worker.
+ *
+ * But not as soon as the port closes (#667): Firefox stops an idle event
+ * page after about 30 seconds even while a page holds its port, and an
+ * immediate reconnect started a new background each time, so an open
+ * settings page or popup restarted it every 30 seconds. The page now
+ * reconnects lazily, without a timer:
+ * - when a background start announces itself (BACKGROUND_STARTED). The
+ *   store changes only while the background runs, and each run announces
+ *   itself, so this alone keeps the page current: the new port pushes the
+ *   whole state at once;
+ * - on the page's own next dispatch, which wakes the background anyway;
+ * - when the page is shown again, in case it missed an announcement (a
+ *   page restored from the back-forward cache, whose port the browser
+ *   closed). Not on focus: a visible page holding no port has missed
+ *   nothing, and focus moves between the page and the browser's own
+ *   toolbar without the page ever being hidden.
  */
 
 type UIStore = {
@@ -24,11 +45,28 @@ type UIStore = {
   getState: () => State;
 };
 
-const RECONNECT_DELAY_MS = 250;
+/**
+ * Calls listener each time a background start announces itself
+ * (BACKGROUND_STARTED, see store-bridge.ts), and returns the function that
+ * stops listening. The popup's cookie port reconnects on it too.
+ */
+export const onBackgroundStarted = (listener: () => void): (() => void) => {
+  const onMessage = (msg: unknown): undefined => {
+    if ((msg as { type?: unknown } | null)?.type === BACKGROUND_STARTED) {
+      listener();
+    }
+    // No reply: the other UI pages' requests are the background's to answer.
+    return undefined;
+  };
+  browser.runtime.onMessage.addListener(onMessage);
+  return () => browser.runtime.onMessage.removeListener(onMessage);
+};
 
 export function createUIStore(): Promise<UIStore> {
   let state: State | undefined;
   let listeners: (() => void)[] = [];
+  // The open port, or undefined while the background is stopped.
+  let port: browser.runtime.Port | undefined;
 
   const notify = () => listeners.forEach((l) => l());
 
@@ -47,6 +85,9 @@ export function createUIStore(): Promise<UIStore> {
             };
           },
           dispatch(action) {
+            // The change comes back over the port, so open it again if the
+            // background stopped since (#667).
+            ensureConnected();
             // The response (if any) is irrelevant; sending the message also
             // wakes the service worker if it was suspended.
             Promise.resolve(
@@ -62,17 +103,46 @@ export function createUIStore(): Promise<UIStore> {
       }
     };
 
+    /**
+     * Opens a new port, closing the one held before. A start announcement
+     * always reconnects: the port held then may belong to the background
+     * that just stopped, its disconnect still on the way.
+     */
     const connect = () => {
-      const port = browser.runtime.connect({ name: CONNECTION_NAME });
-      port.onMessage.addListener((msg: any) => {
+      const previous = port;
+      port = undefined;
+      try {
+        previous?.disconnect();
+      } catch {
+        // Already closed.
+      }
+      const current = browser.runtime.connect({ name: CONNECTION_NAME });
+      port = current;
+      current.onMessage.addListener((msg: any) => {
         if (msg && msg.type === UPDATE_STATE) onState(msg.data as State);
       });
-      port.onDisconnect.addListener(() => {
-        // Either the page is going away (timer dies with it, harmless) or
-        // the service worker idled out and must be reconnected to.
-        setTimeout(connect, RECONNECT_DELAY_MS);
+      current.onDisconnect.addListener(() => {
+        // Either the page is going away (harmless) or the service worker
+        // idled out and must be reconnected to. Not here, though: that
+        // would start a new background at once (#667). The next start's
+        // announcement, a dispatch or the page being shown again does it.
+        if (port === current) port = undefined;
       });
     };
+
+    const ensureConnected = () => {
+      if (!port) connect();
+    };
+
+    onBackgroundStarted(connect);
+
+    if (typeof document !== "undefined") {
+      const onShown = () => {
+        if (document.visibilityState === "visible") ensureConnected();
+      };
+      document.addEventListener("visibilitychange", onShown);
+      window.addEventListener("pageshow", onShown);
+    }
 
     // Belt and suspenders: the connection push should arrive first, but a
     // one-shot request also covers any port/message ordering surprises.

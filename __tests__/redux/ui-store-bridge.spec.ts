@@ -1,6 +1,14 @@
+/**
+ * @jest-environment jsdom
+ */
 import { initialState } from "@/redux/state";
-import { CONNECTION_NAME, DISPATCH, UPDATE_STATE } from "@/redux/store-bridge";
-import { createUIStore } from "@/redux/ui-store-bridge";
+import {
+  BACKGROUND_STARTED,
+  CONNECTION_NAME,
+  DISPATCH,
+  UPDATE_STATE,
+} from "@/redux/store-bridge";
+import { createUIStore, onBackgroundStarted } from "@/redux/ui-store-bridge";
 
 type FakePort = {
   name: string;
@@ -37,11 +45,47 @@ const makePort = (name: string): FakePort => {
 const stateA: State = { ...initialState, cookieDeletedCounterTotal: 1 };
 const stateB: State = { ...initialState, cookieDeletedCounterTotal: 2 };
 
+type RuntimeListener = (msg: unknown) => unknown;
+
+/** The runtime.onMessage listeners registered since the last mock clear. */
+const runtimeListeners = (): RuntimeListener[] =>
+  global.browser.runtime.onMessage.addListener.mock.calls.map(
+    (call) => call[0] as RuntimeListener
+  );
+
+/** Delivers a runtime message to every listener, as the browser would. */
+const deliver = (msg: unknown): unknown[] =>
+  runtimeListeners().map((listener) => listener(msg));
+
+const announceStart = () => deliver({ type: BACKGROUND_STARTED });
+
 describe("createUIStore()", () => {
   let ports: FakePort[];
+  // The page events each store listens to, captured instead of registered:
+  // jsdom keeps one document per file, and stores from earlier tests would
+  // otherwise answer this test's events too.
+  let pageListeners: { type: string; listener: () => void }[];
+
+  const firePageEvent = (type: string) =>
+    pageListeners
+      .filter((entry) => entry.type === type)
+      .forEach((entry) => entry.listener());
+
+  const setVisibility = (visibilityState: DocumentVisibilityState) =>
+    jest
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue(visibilityState);
+
+  /** A store that received stateA over its first port. */
+  const connectedStore = async () => {
+    const promise = createUIStore();
+    ports[0].pushMessage({ type: UPDATE_STATE, data: stateA });
+    return promise;
+  };
 
   beforeEach(() => {
     ports = [];
+    pageListeners = [];
     global.browser.runtime.connect.mockImplementation(
       (connectInfo: { name: string }) => {
         const port = makePort(connectInfo.name);
@@ -50,10 +94,17 @@ describe("createUIStore()", () => {
       }
     );
     global.browser.runtime.sendMessage.mockResolvedValue(undefined);
+    const capture = (type: string, listener: unknown) => {
+      pageListeners.push({ type, listener: listener as () => void });
+    };
+    jest.spyOn(document, "addEventListener").mockImplementation(capture);
+    jest.spyOn(window, "addEventListener").mockImplementation(capture);
+    setVisibility("visible");
   });
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it("should open a port with the redux-webext name and request the state once", () => {
@@ -153,25 +204,147 @@ describe("createUIStore()", () => {
     expect(store.getState()).toBe(stateA);
   });
 
-  it("should reconnect after the delay when the port disconnects", async () => {
-    const promise = createUIStore();
-    ports[0].pushMessage({ type: UPDATE_STATE, data: stateA });
-    const store = await promise;
+  describe("after the background stops (#667)", () => {
+    it("should not reconnect when the port disconnects, however long the page waits", async () => {
+      await connectedStore();
+      jest.useFakeTimers();
+      ports[0].triggerDisconnect();
+      // Firefox stops an idle background about 30 s after its last event,
+      // and a reconnect would start a new one at once.
+      jest.advanceTimersByTime(10 * 60 * 1000);
+      expect(ports).toHaveLength(1);
+      expect(global.browser.runtime.connect).toHaveBeenCalledTimes(1);
+    });
 
-    jest.useFakeTimers();
-    ports[0].triggerDisconnect();
-    expect(ports).toHaveLength(1);
+    it("should keep the last state while the port is closed", async () => {
+      const store = await connectedStore();
+      ports[0].triggerDisconnect();
+      expect(store.getState()).toBe(stateA);
+    });
 
-    jest.advanceTimersByTime(249);
-    expect(ports).toHaveLength(1);
+    it("should reconnect when a background start announces itself, and take the state it pushes", async () => {
+      const store = await connectedStore();
+      const listener = jest.fn();
+      store.subscribe(listener);
+      ports[0].triggerDisconnect();
 
-    jest.advanceTimersByTime(1);
-    expect(ports).toHaveLength(2);
-    expect(ports[1].name).toBe(CONNECTION_NAME);
-    expect(global.browser.runtime.connect).toHaveBeenCalledTimes(2);
+      announceStart();
+      expect(ports).toHaveLength(2);
+      expect(ports[1].name).toBe(CONNECTION_NAME);
 
-    // The new port revives the push channel.
-    ports[1].pushMessage({ type: UPDATE_STATE, data: stateB });
-    expect(store.getState()).toBe(stateB);
+      // The new port revives the push channel.
+      ports[1].pushMessage({ type: UPDATE_STATE, data: stateB });
+      expect(store.getState()).toBe(stateB);
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it("should replace a port that is still open when a start is announced", async () => {
+      // The port may belong to the background that just stopped, its
+      // disconnect still on the way.
+      await connectedStore();
+      announceStart();
+      expect(ports).toHaveLength(2);
+      expect(ports[0].disconnect).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the new port when the replaced one reports its disconnect late", async () => {
+      const store = await connectedStore();
+      announceStart();
+      ports[0].triggerDisconnect();
+      // The page still counts ports[1] as open: a dispatch opens no third.
+      store.dispatch({ type: "RESET_ALL" });
+      expect(ports).toHaveLength(2);
+    });
+
+    it("should survive a replaced port that throws on disconnect", async () => {
+      await connectedStore();
+      ports[0].disconnect.mockImplementation(() => {
+        throw new Error("Attempt to disconnect a closed port");
+      });
+      expect(() => announceStart()).not.toThrow();
+      expect(ports).toHaveLength(2);
+    });
+
+    it("should ignore other runtime messages and never reply to them", async () => {
+      await connectedStore();
+      ports[0].triggerDisconnect();
+      // Other UI pages' requests reach this page's listener too; the
+      // background answers them.
+      const replies = [
+        ...deliver({ type: DISPATCH, action: { type: "RESET_ALL" } }),
+        ...deliver({ type: UPDATE_STATE }),
+        ...deliver(null),
+        ...deliver("text"),
+      ];
+      expect(replies.every((reply) => reply === undefined)).toBe(true);
+      expect(announceStart()).toEqual([undefined]);
+      expect(ports).toHaveLength(2);
+    });
+
+    it("should reconnect on the next dispatch", async () => {
+      const store = await connectedStore();
+      ports[0].triggerDisconnect();
+      store.dispatch({ type: "RESET_ALL" });
+      expect(ports).toHaveLength(2);
+      expect(global.browser.runtime.sendMessage).toHaveBeenCalledWith({
+        type: DISPATCH,
+        action: { type: "RESET_ALL" },
+      });
+    });
+
+    it("should not open another port on a dispatch while one is open", async () => {
+      const store = await connectedStore();
+      store.dispatch({ type: "RESET_ALL" });
+      store.dispatch({ type: "RESET_ALL" });
+      expect(ports).toHaveLength(1);
+    });
+
+    it("should reconnect when the page is shown again", async () => {
+      await connectedStore();
+      ports[0].triggerDisconnect();
+      setVisibility("hidden");
+      firePageEvent("visibilitychange");
+      expect(ports).toHaveLength(1);
+
+      setVisibility("visible");
+      firePageEvent("visibilitychange");
+      expect(ports).toHaveLength(2);
+    });
+
+    it("should reconnect when the page comes back from the back-forward cache", async () => {
+      await connectedStore();
+      ports[0].triggerDisconnect();
+      firePageEvent("pageshow");
+      expect(ports).toHaveLength(2);
+    });
+
+    it("should not open another port when the page is shown while one is open", async () => {
+      await connectedStore();
+      firePageEvent("visibilitychange");
+      firePageEvent("pageshow");
+      expect(ports).toHaveLength(1);
+    });
+  });
+});
+
+describe("onBackgroundStarted()", () => {
+  it("should call the listener for each start announcement only", () => {
+    const listener = jest.fn();
+    onBackgroundStarted(listener);
+    deliver({ type: UPDATE_STATE });
+    deliver(undefined);
+    expect(listener).not.toHaveBeenCalled();
+    announceStart();
+    announceStart();
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("should stop listening when its remover is called", () => {
+    const remove = onBackgroundStarted(jest.fn());
+    const registered = runtimeListeners()[0];
+    remove();
+    expect(
+      global.browser.runtime.onMessage.removeListener
+    ).toHaveBeenCalledWith(registered);
   });
 });

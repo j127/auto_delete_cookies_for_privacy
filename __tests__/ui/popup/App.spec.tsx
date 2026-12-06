@@ -6,6 +6,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { createStore } from "redux";
 import { initialState } from "@/redux/state";
+import { BACKGROUND_STARTED } from "@/redux/store-bridge";
 import { ListType, SettingID } from "@/typings/enums";
 import App from "@/ui/popup/App";
 import { collectSiteData } from "@/services/site-data-service";
@@ -244,52 +245,146 @@ describe("popup App", () => {
     expect(fakePort.disconnect).toHaveBeenCalledTimes(1);
   });
 
-  it("reconnects shortly after the background closes the port", async () => {
-    await renderApp();
-    await waitFor(() =>
-      expect(fakePort.onDisconnect.addListener).toHaveBeenCalledTimes(1)
-    );
-    const onDisconnect = fakePort.onDisconnect.addListener.mock
-      .calls[0][0] as (p: { error?: unknown }) => void;
-    // MV3: the background service worker idled out, which closes the port.
-    onDisconnect({});
-    await waitFor(
-      () => expect(global.browser.runtime.connect).toHaveBeenCalledTimes(2),
-      { timeout: 2000 }
-    );
-  });
+  describe("after the background stops (#667)", () => {
+    const makePort = (): FakePort => ({
+      name: "popupADCP_1",
+      onMessage: { addListener: jest.fn() },
+      onDisconnect: { addListener: jest.fn() },
+      postMessage: jest.fn(),
+      disconnect: jest.fn(),
+    });
 
-  it("cancels a pending reconnect when the popup unmounts", async () => {
-    const { unmount } = await renderApp();
-    await waitFor(() =>
-      expect(fakePort.onDisconnect.addListener).toHaveBeenCalledTimes(1)
-    );
-    const onDisconnect = fakePort.onDisconnect.addListener.mock
-      .calls[0][0] as (p: { error?: unknown }) => void;
-    // The timer spies live only around the two calls they observe: Testing
-    // Library's waitFor treats a mocked setTimeout as fake timers.
-    const setTimeoutSpy = jest.spyOn(globalThis, "setTimeout");
-    let reconnectTimer: unknown;
-    try {
-      onDisconnect({});
-      const reconnectCall = setTimeoutSpy.mock.calls.findIndex(
-        ([, delay]) => delay === 250
+    /** Every port the popup opens, in order, each a fresh fake. */
+    const trackPorts = (): FakePort[] => {
+      const ports: FakePort[] = [];
+      global.browser.runtime.connect.mockImplementation(() => {
+        const port = makePort();
+        ports.push(port);
+        return port;
+      });
+      return ports;
+    };
+
+    const disconnectFromBackground = (port: FakePort) =>
+      (
+        port.onDisconnect.addListener.mock.calls[0][0] as (p: {
+          error?: unknown;
+        }) => void
+      )({});
+
+    const startListeners = () =>
+      global.browser.runtime.onMessage.addListener.mock.calls.map(
+        (call) => call[0] as (msg: unknown) => unknown
       );
-      expect(reconnectCall).toBeGreaterThanOrEqual(0);
-      reconnectTimer = setTimeoutSpy.mock.results[reconnectCall].value;
-    } finally {
-      setTimeoutSpy.mockRestore();
-    }
-    const clearTimeoutSpy = jest.spyOn(globalThis, "clearTimeout");
-    try {
+
+    /** A background start announcing itself to the open popup. */
+    const announceStart = () =>
+      startListeners().forEach((listener) =>
+        listener({ type: BACKGROUND_STARTED })
+      );
+
+    it("does not reconnect when the background closes the port", async () => {
+      const ports = trackPorts();
+      await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      // MV3: the background idled out, which closes the port. Opening a new
+      // one now would start a new background at once.
+      // The timer spy lives only around the call it observes: Testing
+      // Library's waitFor treats a mocked setTimeout as fake timers.
+      const setTimeoutSpy = jest.spyOn(globalThis, "setTimeout");
+      try {
+        disconnectFromBackground(ports[0]);
+        expect(
+          setTimeoutSpy.mock.calls.some(([, delay]) => delay === 250)
+        ).toBe(false);
+      } finally {
+        setTimeoutSpy.mockRestore();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(global.browser.runtime.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it("reconnects when a background start announces itself, and recounts on the new port's first message", async () => {
+      const ports = trackPorts();
+      await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      disconnectFromBackground(ports[0]);
+
+      announceStart();
+      await waitFor(() => expect(ports).toHaveLength(2));
+      expect(global.browser.runtime.connect).toHaveBeenLastCalledWith({
+        name: "popupADCP_example.com,default",
+      });
+
+      // The background posts { cookieUpdated: true } on every connection.
+      global.browser.cookies.getAll.mockResolvedValue([
+        { name: "a" },
+        { name: "b" },
+      ]);
+      await waitFor(() =>
+        expect(ports[1].onMessage.addListener).toHaveBeenCalled()
+      );
+      (
+        ports[1].onMessage.addListener.mock.calls[0][0] as (
+          m: CookieCountMsg
+        ) => void
+      )({ cookieUpdated: true });
+      await waitFor(() =>
+        expect(
+          (document.getElementById("siteCookieCount") as HTMLElement)
+            .textContent
+        ).toBe("2")
+      );
+    });
+
+    it("replaces a port that is still open when a start is announced", async () => {
+      // That port may belong to the background that just stopped.
+      const ports = trackPorts();
+      await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      announceStart();
+      await waitFor(() => expect(ports).toHaveLength(2));
+      expect(ports[0].disconnect).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the replacement port when the replaced one reports its disconnect late", async () => {
+      const ports = trackPorts();
+      const { unmount } = await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      announceStart();
+      await waitFor(() => expect(ports).toHaveLength(2));
+      disconnectFromBackground(ports[0]);
+      // The popup still holds ports[1], so unmounting closes it.
       unmount();
-      expect(clearTimeoutSpy).toHaveBeenCalledWith(reconnectTimer);
-    } finally {
-      clearTimeoutSpy.mockRestore();
-    }
-    // The timer is gone, so no second connection is ever attempted.
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(global.browser.runtime.connect).toHaveBeenCalledTimes(1);
+      expect(ports[1].disconnect).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores other runtime messages", async () => {
+      const ports = trackPorts();
+      await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      const replies = startListeners().map((listener) =>
+        listener({ type: "@@STORE_DISPATCH", action: { type: "RESET_ALL" } })
+      );
+      expect(replies).toEqual([undefined]);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(ports).toHaveLength(1);
+    });
+
+    it("stops listening for start announcements when the popup unmounts", async () => {
+      const ports = trackPorts();
+      const { unmount } = await renderApp();
+      await waitFor(() => expect(ports).toHaveLength(1));
+      const [listener] = startListeners();
+      disconnectFromBackground(ports[0]);
+      unmount();
+      expect(
+        global.browser.runtime.onMessage.removeListener
+      ).toHaveBeenCalledWith(listener);
+      // Nothing is left to open another port.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(global.browser.runtime.connect).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("the auto-delete switch (#555)", () => {

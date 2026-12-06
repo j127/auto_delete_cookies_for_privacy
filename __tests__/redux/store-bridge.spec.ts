@@ -4,9 +4,11 @@
  * Licensed under MIT (see LICENSE).
  */
 import {
+  BACKGROUND_STARTED,
   CONNECTION_NAME,
   DISPATCH,
   UPDATE_STATE,
+  announceBackgroundStart,
   dispatchBridgeAction,
   handleBridgeConnection,
 } from "@/redux/store-bridge";
@@ -19,6 +21,40 @@ describe("StoreBridge", () => {
       expect(CONNECTION_NAME).toBe("redux-webext");
       expect(DISPATCH).toBe("@@STORE_DISPATCH");
       expect(UPDATE_STATE).toBe("@@STORE_UPDATE_STATE");
+    });
+
+    it("should give the start announcement a type of its own (#667)", () => {
+      expect(BACKGROUND_STARTED).toBe("@@STORE_BACKGROUND_STARTED");
+      expect([CONNECTION_NAME, DISPATCH, UPDATE_STATE]).not.toContain(
+        BACKGROUND_STARTED
+      );
+    });
+  });
+
+  describe("announceBackgroundStart() (#667)", () => {
+    it("should send the start announcement to the extension's pages", async () => {
+      global.browser.runtime.sendMessage.mockResolvedValue(undefined);
+      await announceBackgroundStart();
+      expect(global.browser.runtime.sendMessage).toHaveBeenCalledTimes(1);
+      expect(global.browser.runtime.sendMessage).toHaveBeenCalledWith({
+        type: BACKGROUND_STARTED,
+      });
+    });
+
+    it("should resolve when no page is open to receive it", async () => {
+      global.browser.runtime.sendMessage.mockRejectedValueOnce(
+        new Error(
+          "Could not establish connection. Receiving end does not exist."
+        )
+      );
+      await expect(announceBackgroundStart()).resolves.toBeUndefined();
+    });
+
+    it("should resolve when sending throws at once", async () => {
+      global.browser.runtime.sendMessage.mockImplementationOnce(() => {
+        throw new Error("Extension context invalidated.");
+      });
+      await expect(announceBackgroundStart()).resolves.toBeUndefined();
     });
   });
 
@@ -152,6 +188,26 @@ describe("StoreBridge", () => {
       });
       handleBridgeConnection(store, port as any);
       expect(() => emitChange()).not.toThrow();
+    });
+
+    it("should unsubscribe a port that was closed before it connected (#667)", () => {
+      // The browser never reports that disconnect: the failed push must
+      // stop the store from pushing to the dead port.
+      const { store, unsubscribe } = makeStore({ v: 1 });
+      const port = makePort();
+      port.postMessage.mockImplementation(() => {
+        throw new Error("Attempt to postMessage on disconnected port");
+      });
+      handleBridgeConnection(store, port as any);
+      expect(unsubscribe).toHaveBeenCalled();
+    });
+
+    it("should stay subscribed while pushes go through", () => {
+      const { store, emitChange, unsubscribe } = makeStore({ v: 1 });
+      const port = makePort();
+      handleBridgeConnection(store, port as any);
+      emitChange();
+      expect(unsubscribe).not.toHaveBeenCalled();
     });
   });
 });
