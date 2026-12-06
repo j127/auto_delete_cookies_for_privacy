@@ -22,6 +22,7 @@ import {
   CONNECTION_NAME,
   DISPATCH,
   UPDATE_STATE,
+  announceBackgroundStart,
   dispatchBridgeAction,
   handleBridgeConnection,
 } from "./redux/store-bridge";
@@ -203,9 +204,17 @@ ready.catch((e) => {
   console.error("background.init failed; the extension cannot operate:", e);
 });
 
+// Open settings pages and popups hold no port while the background is
+// stopped, and they don't reconnect when it stops, since that would start
+// it again at once (#667). Once init is done, this start tells them to
+// reconnect. Another branch of `ready`: a failed init is logged above.
+ready.then(announceBackgroundStart).catch(() => undefined);
+
 // Keeps a memory of all runtime ports for popups.  Should only be one but just in case.
 // In-memory is correct in MV3: ports cannot outlive the service worker, and
-// the popup reconnects on its own when the worker restarts.
+// the popup reconnects on its own when the worker restarts: when the new
+// worker announces its start (announceBackgroundStart above, #667), not as
+// soon as the old one's port closes.
 const cookiePopupPorts: browser.runtime.Port[] = [];
 
 async function onCookiePopupUpdates(changeInfo: {

@@ -12,6 +12,8 @@ import type { AppStore } from "./store";
  * worker). The wire protocol is kept identical to redux-webext so the UI
  * side stays a drop-in: the UI holds a long-lived port that receives full
  * state snapshots, and dispatches by sending one-shot runtime messages.
+ * The port lasts only as long as one run of the background; the UI opens
+ * it again when the next run announces itself (BACKGROUND_STARTED, #667).
  *
  * The actual runtime.onMessage/onConnect listeners live in background.ts so
  * the service worker registers them synchronously at the top level; these
@@ -21,6 +23,15 @@ import type { AppStore } from "./store";
 export const CONNECTION_NAME = "redux-webext";
 export const DISPATCH = "@@STORE_DISPATCH";
 export const UPDATE_STATE = "@@STORE_UPDATE_STATE";
+/**
+ * Not part of the redux-webext protocol (#667). The background sends it to
+ * every open extension page once each start has finished init(). Firefox
+ * and Chrome stop an idle background after about 30 seconds even while a
+ * settings page or popup holds a port, and the pages then wait for this
+ * message before they connect again, instead of starting a new background
+ * at once (src/redux/ui-store-bridge.ts).
+ */
+export const BACKGROUND_STARTED = "@@STORE_BACKGROUND_STARTED";
 
 // Loose on purpose: the mapped creators have their own specific payload
 // types; this map only cares that they are callables keyed by action type.
@@ -77,4 +88,21 @@ export const handleBridgeConnection = (
     unsubscribe();
   });
   push();
+};
+
+/**
+ * Tells open settings pages and popups that a background is running again
+ * (BACKGROUND_STARTED), so they reconnect their ports to it. One message
+ * per start, whatever woke the background: a store change and a cookie
+ * change both happen only while it runs, so a page that reconnects at
+ * every start misses neither (the connection pushes the whole state, and
+ * the popup's port a cookie recount). With no extension page open the
+ * browser rejects the message, which is expected.
+ */
+export const announceBackgroundStart = async (): Promise<void> => {
+  try {
+    await browser.runtime.sendMessage({ type: BACKGROUND_STARTED });
+  } catch {
+    // No page open to receive it ("Receiving end does not exist").
+  }
 };
