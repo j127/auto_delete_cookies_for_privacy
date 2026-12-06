@@ -25,6 +25,7 @@ describe("CAPABILITIES", () => {
       storageRemovalIgnoresPartitions: false,
       storeScopedSiteDataTypes: [],
       supportsTabUpdateFilter: false,
+      markersWithoutSiteData: true,
     });
   });
 
@@ -40,6 +41,7 @@ describe("CAPABILITIES", () => {
       storageRemovalIgnoresPartitions: true,
       storeScopedSiteDataTypes: ["LocalStorage", "IndexedDB"],
       supportsTabUpdateFilter: true,
+      markersWithoutSiteData: false,
     });
   });
 });

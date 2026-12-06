@@ -894,6 +894,18 @@ export const hasSiteDataCleanupEnabled = (state: State): boolean =>
   ].some((id) => Boolean(getSetting(state, id)));
 
 /**
+ * Whether a tab's host gets a marker cookie. Where site data is cleaned,
+ * the marker puts the host's storage in a cleanup's scope. On the Chrome
+ * build it also gets the site's `cookies` browsingData removal run once
+ * the marker goes, the one removal that reaches cookies in Brave's
+ * containers, so it is set with cookies-only cleaning too (#655,
+ * browserCapabilities.markersWithoutSiteData).
+ */
+export const needsSiteDataMarkers = (state: State): boolean =>
+  browserCapabilities.markersWithoutSiteData ||
+  hasSiteDataCleanupEnabled(state);
+
+/**
  * Parse cookieStoreId for use in addExpressionUI. Chrome tabs don't expose a
  * cookieStoreId, so expressions added from a tab context land in the
  * "default" store. Firefox tabs do expose one, so it is routed through

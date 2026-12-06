@@ -40,6 +40,7 @@ import {
   getStoreId,
   globExpressionToRegExp,
   hasSiteDataCleanupEnabled,
+  needsSiteDataMarkers,
   isAnIP,
   isAWebpage,
   isInPartitionOf,
@@ -1167,6 +1168,54 @@ describe("Library Functions", () => {
           },
         })
       ).toBe(true);
+    });
+  });
+
+  // #655: the Chrome build sets markers with cookies-only cleaning too;
+  // Firefox only for site-data cleaning.
+  describe("needsSiteDataMarkers()", () => {
+    const allOff: State = {
+      ...initialState,
+      settings: {
+        ...initialState.settings,
+        ...Object.fromEntries(
+          [
+            SettingID.CLEANUP_CACHE,
+            SettingID.CLEANUP_INDEXEDDB,
+            SettingID.CLEANUP_LOCALSTORAGE,
+            SettingID.CLEANUP_PLUGINDATA,
+            SettingID.CLEANUP_SERVICEWORKERS,
+          ].map((name) => [name, { name, value: false }])
+        ),
+      },
+    };
+    const cacheOn: State = {
+      ...allOff,
+      settings: {
+        ...allOff.settings,
+        [SettingID.CLEANUP_CACHE]: {
+          name: SettingID.CLEANUP_CACHE,
+          value: true,
+        },
+      },
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    });
+
+    it("is true on the Chrome build with every site-data type off", () => {
+      expect(needsSiteDataMarkers(allOff)).toBe(true);
+      expect(needsSiteDataMarkers(cacheOn)).toBe(true);
+    });
+
+    it("follows the site-data settings on the Firefox build", async () => {
+      vi.stubGlobal("__BROWSER__", "firefox");
+      vi.resetModules();
+      const firefoxLibs = await import("@/services/libs");
+      expect(firefoxLibs.needsSiteDataMarkers(allOff)).toBe(false);
+      expect(firefoxLibs.needsSiteDataMarkers(cacheOn)).toBe(true);
     });
   });
 

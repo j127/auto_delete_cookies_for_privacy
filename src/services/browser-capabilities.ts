@@ -104,6 +104,19 @@ export interface BrowserCapabilities {
    * also checks hasWindowsApi() before passing it.
    */
   supportsTabUpdateFilter: boolean;
+  /**
+   * Whether hosts get the marker cookie, and cleaned sites the `cookies`
+   * browsingData removal (clearCookieTypeSiteData), even while no site-data
+   * type is set to be cleaned (#655). Brave, which runs the Chrome build,
+   * keeps each container in a storage partition no extension API can see:
+   * cookies.getAll never returns its cookies. Only a browsingData removal
+   * with no partition set reaches them, because Brave repeats it in every
+   * container (brave/brave-core#36600). With cookies-only cleaning there
+   * was no such removal, so container cookies stayed for good. Firefox
+   * enumerates every container's cookies itself and keeps its markers for
+   * site-data cleaning only.
+   */
+  markersWithoutSiteData: boolean;
 }
 
 export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
@@ -121,6 +134,7 @@ export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
     storageRemovalIgnoresPartitions: false,
     storeScopedSiteDataTypes: [],
     supportsTabUpdateFilter: false,
+    markersWithoutSiteData: true,
   },
   firefox: {
     browsingDataScoping: "hostnames",
@@ -136,6 +150,7 @@ export const CAPABILITIES: Record<BrowserTarget, BrowserCapabilities> = {
       SiteDataType.INDEXEDDB,
     ],
     supportsTabUpdateFilter: true,
+    markersWithoutSiteData: false,
   },
 };
 

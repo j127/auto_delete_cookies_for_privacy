@@ -309,7 +309,11 @@ describe("TabEvents", () => {
         );
       });
 
-      it("sets no marker when every site-data type is off", async () => {
+      // #655: on the Chrome build the marker is what gets the site's
+      // `cookies` browsingData removal run, the one removal that reaches
+      // Brave's containers, so cookies-only cleaning sets it too. The
+      // Firefox build still sets none (tab-events-firefox.spec.ts).
+      it("still sets the page's marker when every site-data type is off", async () => {
         lookupReturns("cookie.net", []);
         for (const id of [
           SettingID.CLEANUP_CACHE,
@@ -322,6 +326,34 @@ describe("TabEvents", () => {
         }
         await TabEvents.getAllCookieActions({
           ...sampleTab,
+          url: "http://cookie.net",
+        });
+        expect(global.browser.cookies.set).toHaveBeenCalledTimes(1);
+        expect(global.browser.cookies.set).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: Lib.ADCPCOOKIENAME,
+            url: "http://cookie.net",
+          })
+        );
+      });
+
+      it("sets no cookies-only marker for a Chrome incognito tab", async () => {
+        for (const id of [
+          SettingID.CLEANUP_CACHE,
+          SettingID.CLEANUP_INDEXEDDB,
+          SettingID.CLEANUP_LOCALSTORAGE,
+          SettingID.CLEANUP_PLUGINDATA,
+          SettingID.CLEANUP_SERVICEWORKERS,
+        ]) {
+          TestStore.changeSetting(id, false);
+        }
+        when(global.browser.cookies.getAll)
+          .calledWith({ domain: "cookie.net", partitionKey: {} })
+          .mockResolvedValue([] as never);
+        await TabEvents.getAllCookieActions({
+          ...sampleTab,
+          cookieStoreId: undefined,
+          incognito: true,
           url: "http://cookie.net",
         });
         expect(global.browser.cookies.set).not.toHaveBeenCalled();
@@ -437,6 +469,25 @@ describe("TabEvents", () => {
       when(global.browser.cookies.getAll)
         .calledWith(markerLookup("devicebind.example.com"))
         .mockResolvedValue([] as never);
+    });
+
+    // #655: cookies-only cleaning gives the page a marker, not its frames:
+    // the `cookies` removal the page's marker gets run clears the whole
+    // registrable domain.
+    it("marks no frame host when every site-data type is off", async () => {
+      for (const id of [
+        SettingID.CLEANUP_CACHE,
+        SettingID.CLEANUP_INDEXEDDB,
+        SettingID.CLEANUP_LOCALSTORAGE,
+        SettingID.CLEANUP_PLUGINDATA,
+        SettingID.CLEANUP_SERVICEWORKERS,
+      ]) {
+        TestStore.changeSetting(id, false);
+      }
+      await TabEvents.onFrameResponse(
+        frame("https://devicebind.example.com/bind")
+      );
+      expect(global.browser.cookies.set).not.toHaveBeenCalled();
     });
 
     it("marks a same-site frame's host with a marker of its own", async () => {
