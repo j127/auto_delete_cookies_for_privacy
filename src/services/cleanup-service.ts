@@ -196,8 +196,7 @@ export const isPartitionKept = (
   state: State,
   cookieProperties: CookiePropertiesCleanup,
   greyCleanup: boolean
-): boolean =>
-  partitionDrop(state, cookieProperties, greyCleanup) === undefined;
+): boolean => partitionDrop(state, cookieProperties, greyCleanup) === undefined;
 
 /** Returns an object representing the cookie with internal flags */
 export const isSafeToClean = (

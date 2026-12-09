@@ -308,9 +308,7 @@ describe("the embedding site's firstPartyOnly option (#692)", () => {
     it("leaves unpartitioned cookies alone, on either side", () => {
       // The embedded site's own session, while the embedder drops
       // third-party cookies.
-      expect(matchKeepRules(keptBoth, ownYouTube, false).matched).toBe(
-        youtube
-      );
+      expect(matchKeepRules(keptBoth, ownYouTube, false).matched).toBe(youtube);
       // The option on a cookie's OWN site's rule says nothing about it.
       const youtubeFirstPartyOnly = { ...youtube, firstPartyOnly: true };
       expect(
@@ -373,7 +371,10 @@ describe("the embedding site's firstPartyOnly option (#692)", () => {
 
   describe("partition keys of both browsers", () => {
     it.each([
-      ["Firefox (Total Cookie Protection)", { topLevelSite: "https://lenovo.com" }],
+      [
+        "Firefox (Total Cookie Protection)",
+        { topLevelSite: "https://lenovo.com" },
+      ],
       [
         "Chrome (CHIPS)",
         { hasCrossSiteAncestor: true, topLevelSite: "https://lenovo.com" },
@@ -387,9 +388,9 @@ describe("the embedding site's firstPartyOnly option (#692)", () => {
         partitionKey: partitionKey as browser.cookies.Cookie["partitionKey"],
       });
       expect(isPartitionKept(keptBoth, embedded, false)).toBe(false);
-      expect(
-        isPartitionKept(withRules(youtube, lenovo), embedded, false)
-      ).toBe(true);
+      expect(isPartitionKept(withRules(youtube, lenovo), embedded, false)).toBe(
+        true
+      );
     });
   });
 

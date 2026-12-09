@@ -92,7 +92,7 @@ describe("expressionOptionsSummary", () => {
       })
     ).toBe("summaryAllCookiesText · summaryClearsTypesText Cache");
   });
-// #692: a rule that drops the third-party cookies stored under its site
+  // #692: a rule that drops the third-party cookies stored under its site
   // no longer keeps everything.
   it("says a rule clears the third-party cookies stored under its site", () => {
     expect(expressionOptionsSummary({ ...base, firstPartyOnly: true })).toBe(

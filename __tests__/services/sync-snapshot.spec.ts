@@ -524,9 +524,9 @@ describe("firstPartyOnly in snapshots (#692)", () => {
   it("picks the format from the rules", () => {
     expect(snapshotFormat({ default: [] })).toBe(1);
     expect(snapshotFormat({ default: [{ e: "a.com", t: "W" }] })).toBe(1);
-    expect(
-      snapshotFormat({ default: [{ e: "a.com", t: "W", f: true }] })
-    ).toBe(2);
+    expect(snapshotFormat({ default: [{ e: "a.com", t: "W", f: true }] })).toBe(
+      2
+    );
     expect(SYNC_FORMAT_VERSION).toBe(2);
   });
 

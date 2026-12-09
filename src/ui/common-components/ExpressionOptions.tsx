@@ -471,8 +471,7 @@ function ExpressionOptions(props: ExpressionOptionsProps) {
         </div>
       )}
       {/* Pages opened from files are no site's partition. */}
-      {!expression.expression.startsWith("file:") &&
-        createThirdPartyCheckbox()}
+      {!expression.expression.startsWith("file:") && createThirdPartyCheckbox()}
     </div>
   );
 }

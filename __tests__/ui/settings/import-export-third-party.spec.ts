@@ -53,13 +53,15 @@ const importInto = (
   const plan = planExpressionImport(JSON.parse(file), existing);
   expect(plan.errors).toEqual([]);
   let lists = existing;
-  addExpressions(plan.additions)(
-    (action: { type: string; payload: Expression[] }) => {
-      expect(action.type).toBe(ReduxConstants.ADD_EXPRESSIONS);
-      lists = listsReducer(lists, action as never);
-    },
-    () => ({ ...initialState, lists })
-  );
+  // The thunk only ever dispatches plain ADD_EXPRESSIONS actions here.
+  const dispatch = (action: { type: string; payload: Expression[] }) => {
+    expect(action.type).toBe(ReduxConstants.ADD_EXPRESSIONS);
+    lists = listsReducer(lists, action as never);
+  };
+  addExpressions(plan.additions)(dispatch as never, () => ({
+    ...initialState,
+    lists,
+  }));
   return lists;
 };
 
