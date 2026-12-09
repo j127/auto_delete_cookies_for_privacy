@@ -984,13 +984,16 @@ describe("BrowserActionService", () => {
     });
   });
 
-  describe("closed tabs (missing-tab rejections)", () => {
+  describe.each([
+    ["Chromium", "No tab with id: 99."],
+    ["Firefox", "Invalid tab ID: 99"],
+  ])("closed tabs (missing-tab rejections, %s wording)", (_browser, text) => {
     // TabEvents.onTabUpdate delays paints by ~750 ms, so a tab can close
     // before browser.action.* runs; Chromium rejects those calls with
     // "No tab with id: N". The service swallows exactly that rejection —
     // vitest fails the run on any unhandled rejection, which is the real
     // assertion behind these tests.
-    const missingTab = () => new Error("No tab with id: 99.");
+    const missingTab = () => new Error(text);
 
     it("skips the whole title paint when getTitle says the tab is gone", async () => {
       global.browser.action.getTitle.mockRejectedValue(missingTab());

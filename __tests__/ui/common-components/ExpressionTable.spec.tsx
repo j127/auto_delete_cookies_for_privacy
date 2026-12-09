@@ -5,6 +5,8 @@ import * as React from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { createStore } from "redux";
+import { useSelector } from "react-redux";
+import { lists } from "@/redux/reducers";
 import { initialState } from "@/redux/state";
 import { ReduxConstants } from "@/typings/redux-constants";
 import { ListType } from "@/typings/enums";
@@ -226,5 +228,62 @@ describe("ExpressionTable", () => {
     view.getByText("example.com");
     view.getByText("example.org");
     expect(view.updates()).toHaveLength(0);
+  });
+
+  /**
+   * #697: an option toggle goes through the real rule reducer, which used to
+   * give the rule a new id; the expanded row, remembered by id, then closed.
+   */
+  it("keeps an expanded row open across option toggles", () => {
+    const store = createStore(
+      (state: State = initialState, action: any): State => ({
+        ...state,
+        lists: lists(state.lists, action),
+      }),
+      {
+        ...initialState,
+        lists: { default: [whiteExpression, greyExpression] },
+      }
+    );
+    const Connected = () => {
+      const expressions = useSelector(
+        (state: State) => state.lists.default ?? []
+      );
+      return (
+        <ExpressionTable
+          expressions={expressions}
+          expressionColumnTitle="expressionColumnTitle"
+          storeId="default"
+          emptyElement={<span>emptyListText</span>}
+        />
+      );
+    };
+    const view = render(
+      <Provider store={store}>
+        <Connected />
+      </Provider>
+    );
+    const firstExpander = () => view.getAllByTitle("toggleOptionsText")[0];
+    fireEvent.click(firstExpander());
+    expect(firstExpander().getAttribute("aria-expanded")).toBe("true");
+
+    const checkbox = (id: string) =>
+      view.container.querySelector(`#${id}`) as HTMLInputElement;
+    fireEvent.click(checkbox("e1-cleanCache"));
+    expect(firstExpander().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(checkbox("e1-keepThirdPartyCookies"));
+    expect(firstExpander().getAttribute("aria-expanded")).toBe("true");
+    expect(
+      view.container.querySelectorAll(".expressionOptionsRow")
+    ).toHaveLength(1);
+
+    // Both changes landed on the same rule, which kept its id.
+    const saved = store.getState().lists.default?.[0];
+    expect(saved).toMatchObject({
+      cleanSiteData: ["Cache"],
+      expression: "example.com",
+      firstPartyOnly: true,
+      id: "e1",
+    });
   });
 });

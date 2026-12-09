@@ -318,7 +318,26 @@ describe("Reducer", () => {
       const newExpression = newState.default[1];
       expect(newExpression).toHaveProperty("expression", "github.com");
       expect(newExpression).toHaveProperty("listType", ListType.GREY);
-      expect(newExpression).toHaveProperty("id");
+      // An update keeps the rule's id (#697).
+      expect(newExpression).toHaveProperty("id", "SyZbDbC1dW");
+    });
+
+    it("keeps the rule's id when an option changes (#697)", () => {
+      const before = state.default.find((e) => e.id === "SyZbDbC1dW");
+      if (!before) throw new Error("fixture rule missing");
+      const newState = lists(
+        { ...state },
+        {
+          payload: { ...before, firstPartyOnly: true },
+          type: ReduxConstants.UPDATE_EXPRESSION,
+        }
+      );
+      const after = newState.default.find(
+        (e) => e.expression === before.expression
+      );
+      expect(after).toHaveProperty("id", "SyZbDbC1dW");
+      expect(after).toHaveProperty("firstPartyOnly", true);
+      expect(newState.default).toHaveLength(state.default.length);
     });
 
     it("should return google.com and WHITE for updated expression on store-a", () => {
@@ -338,7 +357,7 @@ describe("Reducer", () => {
       const newExpression = newState["store-a"][0];
       expect(newExpression).toHaveProperty("expression", "google.com");
       expect(newExpression).toHaveProperty("listType", ListType.WHITE);
-      expect(newExpression).toHaveProperty("id");
+      expect(newExpression).toHaveProperty("id", "123");
     });
 
     it("should return an empty object if CLEAR_EXPRESSIONS was called.", () => {

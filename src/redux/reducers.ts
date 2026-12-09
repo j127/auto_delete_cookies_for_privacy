@@ -23,17 +23,21 @@ const hasExpression = (
   action: { payload: Expression }
 ) => list.some((expObj) => expObj.expression === action.payload.expression);
 
-// Creates a new Expression object to be stored in the list
+// Creates a new Expression object to be stored in the list.
+// An update passes the rule's current id so the rule keeps it: the settings
+// page remembers expanded rows by id, and a new id on every option toggle
+// collapsed the row (#697). New and imported rules get a fresh uid().
 const newExpressionObject = (
   state: Expression | Record<string, unknown>,
-  action: { payload: Expression }
+  action: { payload: Expression },
+  id: string = uid()
 ) => ({
   ...action.payload,
   cookieNames: !action.payload.cookieNames ? [] : action.payload.cookieNames,
   cleanSiteData: !action.payload.cleanSiteData
     ? []
     : action.payload.cleanSiteData,
-  id: uid(),
+  id,
   listType: !action.payload.listType ? ListType.WHITE : action.payload.listType,
 });
 
@@ -62,7 +66,7 @@ export const expression = (
   switch (action.type) {
     case ReduxConstants.UPDATE_EXPRESSION: {
       if (state.id === action.payload.id) {
-        return newExpressionObject(state, action);
+        return newExpressionObject(state, action, state.id ?? uid());
       }
       return state;
     }
