@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "1.5.0",
+      "notes": [
+        "Each keep rule has a new option, \"Keep third-party cookies stored under this site\". Content a site embeds from other sites, such as a video player or a sign-in button, can store cookies under that site, and until now such a cookie stayed whenever both sites were kept. Untick the option on a site's rule to delete those cookies, while each site's own cookies stay. The option is ticked by default, so nothing changes until you untick it. Older versions and Cookie AutoDelete ignore it in an exported list, and keep-list sync pauses on devices that still run an older version while any rule uses it.",
+        "Fixed: changing an option on a keep rule no longer collapses that rule's options row on the settings page.",
+        "Internal: new end-to-end tests for the option in Firefox and Chrome, and Firefox no longer logs an \"Invalid tab ID\" error when a tab closes while its toolbar button is being updated."
+      ]
+    },
+    {
       "version": "1.4.4",
       "notes": [
         "With the settings page or the popup open, the extension no longer restarts its background every 30 seconds, which saves memory and a little CPU. The browser pauses the extension after about 30 seconds of inactivity, and an open settings page or popup used to start it again right away. Each restart ran the extension's startup again and briefly used 6–8 MB more memory in Firefox. Now the extension stays paused until something needs it, and an open settings page or popup still shows new cleanups and cookie counts as they happen.",

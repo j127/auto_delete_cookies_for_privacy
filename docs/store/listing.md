@@ -22,6 +22,7 @@ HOW IT WORKS
 • Clean the rest of a site's footprint too (on unless you turn it off): cache, IndexedDB, LocalStorage, service workers, and plugin data, along with Cache Storage and file-system storage.
 • Keep lists protect the sites you choose: keep a site's data permanently, or only until the browser closes.
 • A keep rule can keep just some of a site's cookies, by name or by pattern (auth_* keeps every cookie whose name starts with auth_).
+• A keep rule can also delete the third-party cookies that embedded content (a video player, a sign-in button) stores under that site, while each site's own cookies stay.
 • Optional sync (off by default) keeps your keep list and cleaning settings the same on every device where your browser is signed in to the same account.
 • Nothing is cleaned automatically until you switch automatic cleaning on — and manual cleaning works even while it is off.
 
