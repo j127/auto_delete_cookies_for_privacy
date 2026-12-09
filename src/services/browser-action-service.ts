@@ -20,11 +20,12 @@ import {
 
 // A tab can close between the event that captured it and these paint calls
 // (TabEvents.onTabUpdate delays actions by ~750 ms, and the cookie fetch adds
-// more). Chromium then rejects with "No tab with id: N" — there is nothing
-// left to paint, so that specific rejection is dropped. Anything else is
+// more). Chromium then rejects with "No tab with id: N" and Firefox with
+// "Invalid tab ID: N" — there is nothing left to paint, so those specific
+// rejections are dropped. Anything else is
 // re-thrown asynchronously so real failures still surface.
 const isMissingTabError = (e: unknown): boolean =>
-  /No tab with id/.test(String(e));
+  /No tab with id|Invalid tab ID/.test(String(e));
 
 const ignoreMissingTab = (result: Promise<unknown> | void): void => {
   Promise.resolve(result).catch((e) => {
