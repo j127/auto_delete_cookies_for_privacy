@@ -476,3 +476,196 @@ describe("ExpressionOptions partitioned cookies", () => {
     await file.findByText("localFile");
   });
 });
+
+// "Keep third-party cookies stored under this site" (#692): ticked unless
+// the rule sets firstPartyOnly; unticking saves firstPartyOnly: true, and
+// ticking it again saves an explicit false.
+describe("ExpressionOptions third-party cookies option", () => {
+  const rule: Expression = {
+    expression: "x.com",
+    id: "x",
+    listType: ListType.WHITE,
+    storeId: "default",
+  };
+
+  const renderRule = (expression: Expression) => {
+    const reducer = jest.fn<(state: State | undefined, action: any) => State>(
+      () => initialState
+    );
+    const view = render(
+      <Provider store={createStore(reducer)}>
+        <ExpressionOptions expression={expression} />
+      </Provider>
+    );
+    const box = () =>
+      view.container.querySelector(
+        `[id="${expression.id}-keepThirdPartyCookies"]`
+      ) as HTMLInputElement | null;
+    const dispatchedActions = () =>
+      reducer.mock.calls.map(([, action]) => action);
+    return { ...view, box, dispatchedActions };
+  };
+
+  beforeEach(() => {
+    global.browser.i18n.getMessage.mockImplementation((key: string) => key);
+    global.browser.cookies.getAll.mockResolvedValue([]);
+  });
+
+  it("is ticked for a rule without the field, with its hint", () => {
+    const { box, getByText } = renderRule(rule);
+    getByText("keepThirdPartyCookiesText");
+    getByText("keepThirdPartyCookiesHint");
+    expect(box()?.checked).toBe(true);
+  });
+
+  it("is ticked when the field is false and unticked when it is true", () => {
+    const keeps = renderRule({ ...rule, firstPartyOnly: false });
+    expect(keeps.box()?.checked).toBe(true);
+    keeps.unmount();
+    const drops = renderRule({ ...rule, firstPartyOnly: true });
+    expect(drops.box()?.checked).toBe(false);
+  });
+
+  it("uses the until-restart wording on a Greylist rule", () => {
+    const { getByText, queryByText } = renderRule({
+      ...rule,
+      listType: ListType.GREY,
+    });
+    getByText("keepThirdPartyCookiesGreyText");
+    expect(queryByText("keepThirdPartyCookiesText")).toBeNull();
+  });
+
+  it("saves firstPartyOnly: true when unticked", () => {
+    const { getByText, dispatchedActions } = renderRule(rule);
+    fireEvent.click(getByText("keepThirdPartyCookiesText"));
+    expect(dispatchedActions()).toContainEqual({
+      payload: { ...rule, firstPartyOnly: true },
+      type: ReduxConstants.UPDATE_EXPRESSION,
+    });
+  });
+
+  it("saves an explicit false when ticked again", () => {
+    const { getByText, dispatchedActions } = renderRule({
+      ...rule,
+      firstPartyOnly: true,
+    });
+    fireEvent.click(getByText("keepThirdPartyCookiesText"));
+    expect(dispatchedActions()).toContainEqual({
+      payload: { ...rule, firstPartyOnly: false },
+      type: ReduxConstants.UPDATE_EXPRESSION,
+    });
+  });
+
+  it("keeps the rule's other options when toggled", () => {
+    const withOptions: Expression = {
+      ...rule,
+      cleanAllCookies: false,
+      cleanSiteData: [SiteDataType.CACHE],
+      cookieNames: ["sid"],
+    };
+    const { getByText, dispatchedActions } = renderRule(withOptions);
+    fireEvent.click(getByText("keepThirdPartyCookiesText"));
+    expect(dispatchedActions()).toContainEqual({
+      payload: { ...withOptions, firstPartyOnly: true },
+      type: ReduxConstants.UPDATE_EXPRESSION,
+    });
+  });
+
+  it("is hidden for file: rules, which are no site's partition", () => {
+    const { box, queryByText } = renderRule({
+      ...rule,
+      expression: "file:///home/user/",
+    });
+    expect(box()).toBeNull();
+    expect(queryByText("keepThirdPartyCookiesText")).toBeNull();
+  });
+
+  it("does not hide the cookie list or the add field", () => {
+    const { getByText, container } = renderRule({
+      ...rule,
+      cleanAllCookies: false,
+      firstPartyOnly: true,
+    });
+    getByText("keepAllCookiesText");
+    expect(container.querySelector('[id="x-addCookieName"]')).not.toBeNull();
+  });
+});
+
+// The cookie list leaves out the names cleanup cannot keep (#511), and a
+// cookie partitioned under a kept site whose rule turns the option off is
+// one of them (#692).
+describe("ExpressionOptions cookie list under a site that drops third-party cookies", () => {
+  const youtube: Expression = {
+    expression: "youtube.com",
+    id: "yt",
+    listType: ListType.WHITE,
+    storeId: "default",
+    cleanAllCookies: false,
+  };
+  const xFirstPartyOnly: Expression = {
+    expression: "x.com",
+    id: "xc",
+    listType: ListType.WHITE,
+    storeId: "default",
+    firstPartyOnly: true,
+  };
+
+  const cookie = (
+    name: string,
+    partitionTopLevelSite?: string
+  ): browser.cookies.Cookie =>
+    ({
+      domain: ".youtube.com",
+      hostOnly: false,
+      httpOnly: false,
+      name,
+      path: "/",
+      sameSite: "no_restriction",
+      secure: true,
+      session: false,
+      storeId: "0",
+      value: "v",
+      ...(partitionTopLevelSite && {
+        partitionKey: { topLevelSite: partitionTopLevelSite },
+      }),
+    }) as browser.cookies.Cookie;
+
+  beforeEach(() => {
+    global.browser.i18n.getMessage.mockImplementation((key: string) => key);
+    global.browser.cookies.getAll.mockResolvedValue([
+      cookie("unpartitioned"),
+      cookie("ownSite", "https://youtube.com"),
+      cookie("underX", "https://x.com"),
+    ]);
+  });
+
+  it("hides the cookie partitioned under that site and lists the rest", async () => {
+    const state: State = {
+      ...initialState,
+      lists: { default: [youtube, xFirstPartyOnly] },
+    };
+    const { findByText, queryByText } = render(
+      <Provider store={createStore(() => state)}>
+        <ExpressionOptions expression={youtube} />
+      </Provider>
+    );
+    await findByText("unpartitioned");
+    await findByText("ownSite");
+    expect(queryByText("underX")).toBeNull();
+  });
+
+  it("lists it while that site's rule keeps third-party cookies", async () => {
+    const state: State = {
+      ...initialState,
+      lists: {
+        default: [youtube, { ...xFirstPartyOnly, firstPartyOnly: false }],
+      },
+    };
+    const { findByText } = render(
+      <Provider store={createStore(() => state)}>
+        <ExpressionOptions expression={youtube} />
+      </Provider>
+    );
+    await findByText("underX");
+  });
+});

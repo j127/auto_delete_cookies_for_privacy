@@ -398,6 +398,37 @@ function ExpressionOptions(props: ExpressionOptionsProps) {
     );
   };
 
+  /**
+   * "Keep third-party cookies stored under this site" (#692). Ticked
+   * unless the rule sets firstPartyOnly, so existing rules read as before.
+   * Unticking it saves firstPartyOnly: true; ticking it again saves an
+   * explicit false rather than dropping the field, so the choice survives
+   * an import into a list whose default options turn the option off.
+   */
+  const createThirdPartyCheckbox = () => {
+    const keepsThirdParty = expression.firstPartyOnly !== true;
+    return (
+      <OptionCheckbox
+        id={`${expression.id}-keepThirdPartyCookies`}
+        checked={keepsThirdParty}
+        label={browser.i18n.getMessage(
+          `keepThirdPartyCookies${
+            expression.listType === ListType.GREY ? "Grey" : ""
+          }Text`
+        )}
+        hint={browser.i18n.getMessage("keepThirdPartyCookiesHint")}
+        onToggle={() =>
+          dispatch(
+            updateExpressionUI({
+              ...expression,
+              firstPartyOnly: keepsThirdParty,
+            })
+          )
+        }
+      />
+    );
+  };
+
   const keyCleanAllCookies = `${expression.id}-cleanAllCookies`;
 
   const dropList = coerceBoolean(expression.cleanAllCookies);
@@ -439,6 +470,9 @@ function ExpressionOptions(props: ExpressionOptionsProps) {
           {createCookieList(cookies, expression)}
         </div>
       )}
+      {/* Pages opened from files are no site's partition. */}
+      {!expression.expression.startsWith("file:") &&
+        createThirdPartyCheckbox()}
     </div>
   );
 }

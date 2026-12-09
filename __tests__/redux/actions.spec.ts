@@ -204,6 +204,68 @@ describe("Actions", () => {
       });
     });
 
+    // #692: "Keep third-party cookies stored under this site" starts from
+    // the list's default options like the other options.
+    it("should take firstPartyOnly from the _Default expression", () => {
+      const containerDefault: Expression = {
+        expression: "_Default:WHITE",
+        firstPartyOnly: true,
+        listType: ListType.WHITE,
+        storeId: "default",
+      };
+      const state: State = {
+        ...initialState,
+        lists: { default: [containerDefault] },
+      };
+      const { dispatch, getState } = makeThunkArgs(state);
+      Actions.addExpression({
+        expression: "domain.com",
+        listType: ListType.WHITE,
+        storeId: "0",
+      })(dispatch, getState);
+      expect(dispatch).toHaveBeenCalledWith({
+        payload: expect.objectContaining({ firstPartyOnly: true }),
+        type: ReduxConstants.ADD_EXPRESSION,
+      });
+    });
+
+    it("should keep the payload's own firstPartyOnly, false included, over the default", () => {
+      const containerDefault: Expression = {
+        expression: "_Default:WHITE",
+        firstPartyOnly: true,
+        listType: ListType.WHITE,
+        storeId: "default",
+      };
+      const state: State = {
+        ...initialState,
+        lists: { default: [containerDefault] },
+      };
+      const { dispatch, getState } = makeThunkArgs(state);
+      Actions.addExpression({
+        expression: "domain.com",
+        firstPartyOnly: false,
+        listType: ListType.WHITE,
+        storeId: "0",
+      })(dispatch, getState);
+      expect(dispatch).toHaveBeenCalledWith({
+        payload: expect.objectContaining({ firstPartyOnly: false }),
+        type: ReduxConstants.ADD_EXPRESSION,
+      });
+    });
+
+    it("should leave firstPartyOnly off the rule when neither side sets it", () => {
+      const { dispatch, getState } = makeThunkArgs(initialState);
+      Actions.addExpression({
+        expression: "domain.com",
+        listType: ListType.WHITE,
+        storeId: "0",
+      })(dispatch, getState);
+      const { payload } = dispatch.mock.calls[0][0] as {
+        payload: Expression;
+      };
+      expect("firstPartyOnly" in payload).toBe(false);
+    });
+
     // Audit bug 4 regression (write path): a Firefox private-window
     // expression must be stored under the unified "private" key, and a
     // container expression under its own container key.

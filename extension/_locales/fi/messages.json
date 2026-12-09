@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Säilytä kaikki evästeet uudelleenkäynnistykseen asti"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Säilytä tämän sivuston alle tallennetut kolmannen osapuolen evästeet"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Säilytä tämän sivuston alle tallennetut kolmannen osapuolen evästeet uudelleenkäynnistykseen asti"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Evästeet, joita muiden sivustojen sisältö, kuten videot tai kirjautumispainikkeet, tallentaa tänne upotettuna. Poista valinta, niin ne poistetaan, vaikka säilyttäisit nuo sivustot."
+  },
   "cookieNameAddLabel": {
     "message": "Lisää säilytettävän evästeen nimi tai kuvio"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Siivottu: $matchedExpression$ listalla $listType$ säilyttää sivuston omat evästeet, mutta tämä on tallennettu kohteen $mainDomain$ alle, jonka sääntö ei säilytä kolmannen osapuolen evästeitä",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Pyyhkii kolmannen osapuolen evästeet"
+  },
   "removedAllExpressionsText": {
     "message": "Kaikki tallennetut sivustot poistettiin."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Sääntö säilyttää sivuston kaikki evästeet, ellet poista valintaa kohdasta ”Säilytä kaikki evästeet” sen asetuksista. Silloin se säilyttää vain valitsemasi evästeet, ja sivuston muut evästeet poistetaan.\n\nLuettelossa näkyvät nimet, jotka sääntö säilyttää, ja evästeet, jotka sivusto on juuri nyt asettanut. Jos haluat säilyttää evästeen, jota ei vielä ole, tai evästeperheen, jonka nimet vaihtuvat, kirjoita nimi tai kuvio luettelon yläpuolella olevaan kenttään ja valitse ”Lisää”:\n\n• sid — vain eväste nimeltä sid\n• auth_* — jokainen eväste, jonka nimi alkaa auth_\n• *_session — jokainen eväste, jonka nimi päättyy _session\n• a\\* — eväste nimeltä a* (\\* on oikea tähti)\n\nNimissä isot ja pienet kirjaimet erotellaan. Jokaisen kuvion alla luettelo näyttää, mitkä sivuston nykyisistä evästeistä se kattaa.\n\nTämän laajennuksen vanhemmat versiot ja Cookie AutoDelete lukevat kuvion kuten auth_* yhtenä evästeen nimenä. Sinne tuodut kuvioita sisältävät säännöt eivät säilytä noilla kuvioilla mitään, joten ne evästeet poistetaan."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Sivuston alle tallennetut kolmannen osapuolen evästeet"
+  },
+  "helpThirdPartyBody": {
+    "message": "Sisältö, jonka sivu upottaa toiselta sivustolta, kuten video tai kirjautumispainike, voi myös asettaa evästeitä. Firefox pitää nämä kolmannen osapuolen evästeet erillään jokaista vierailemaasi sivustoa kohden, ja Chrome tekee samoin niille, jotka pyytävät sitä. Tällaista evästettä käytetään vain sillä sivustolla, jonka alle se on tallennettu.\n\nSääntö säilyttää oman sivustonsa evästeet, ei niitä, joita muut sivustot tallentavat sen alle: kolmannen osapuolen eväste säilyy vain, jos sekä sen oma sivusto että sivusto, jonka alle se on tallennettu, säilytetään.\n\nJos haluat poistaa ne silloinkin, laajenna sen sivuston sääntö, jonka alle ne on tallennettu, ja poista valinta kohdasta ”Säilytä tämän sivuston alle tallennetut kolmannen osapuolen evästeet”. Sivuston omat evästeet säilyvät, samoin evästeet, joita muut sivustot asettavat, kun vierailet niillä. Kolmannen osapuolen evästeet, joita ei pidetä erillään sivustokohtaisesti, kuuluvat kaikkialla omalle sivustolleen, joten vain sen sivuston sääntö päättää niistä.\n\nTämän laajennuksen vanhemmat versiot ja Cookie AutoDelete ohittavat tämän valinnan: sinne tuotu sääntö säilyttää nuo evästeet taas."
   },
   "helpImportExportTitle": {
     "message": "Tuonti ja vienti"

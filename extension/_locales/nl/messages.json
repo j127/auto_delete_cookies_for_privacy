@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Alle cookies bewaren tot herstart"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Cookies van derden bewaren die onder deze site zijn opgeslagen"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Cookies van derden die onder deze site zijn opgeslagen bewaren tot herstart"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies die ingesloten inhoud van andere sites, zoals video's of inlogknoppen, hier opslaat. Vink dit uit om ze te verwijderen, ook als je die sites bewaart."
+  },
   "cookieNameAddLabel": {
     "message": "Een cookienaam of patroon toevoegen om te bewaren"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Opgeschoond: $matchedExpression$ op de $listType$ bewaart de eigen cookies van de site, maar deze is opgeslagen onder $mainDomain$, waarvan de regel geen cookies van derden bewaart",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Wist cookies van derden"
+  },
   "removedAllExpressionsText": {
     "message": "Alle bewaarde sites zijn verwijderd."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Een regel bewaart alle cookies van een site, tenzij je “Alle cookies bewaren” in de opties uitvinkt. Dan bewaart hij alleen de cookies die je aanvinkt, en worden de andere cookies van de site opgeruimd.\n\nDe lijst toont de namen die de regel bewaart en de cookies die de site op dit moment heeft gezet. Om een cookie te bewaren die er nog niet is, of een familie cookies waarvan de namen wisselen, typ je een naam of patroon in het vak boven de lijst en kies je Toevoegen:\n\n• sid — alleen de cookie met de naam sid\n• auth_* — elke cookie waarvan de naam begint met auth_\n• *_session — elke cookie waarvan de naam eindigt op _session\n• a\\* — de cookie met de naam a* (\\* is een echt sterretje)\n\nNamen zijn hoofdlettergevoelig. Onder elk patroon toont de lijst welke huidige cookies van de site het dekt.\n\nOudere versies van deze extensie, en Cookie AutoDelete, lezen een patroon als auth_* als één cookienaam. Regels met patronen die je daar importeert, bewaren niets voor die patronen, dus die cookies worden opgeruimd."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookies van derden onder een site"
+  },
+  "helpThirdPartyBody": {
+    "message": "Inhoud die een pagina van een andere site insluit, zoals een video of een inlogknop, kan ook cookies plaatsen. Firefox houdt deze cookies van derden apart voor elke site die je bezoekt, en Chrome doet hetzelfde met de cookies die daarom vragen. Zo'n cookie wordt alleen gebruikt op de site waaronder hij is opgeslagen.\n\nEen regel bewaart de cookies van zijn eigen site, niet de cookies die andere sites eronder opslaan: een cookie van derden blijft alleen zolang zowel zijn eigen site als de site waaronder hij is opgeslagen bewaard worden.\n\nOm ze ook dan te verwijderen, klap je de regel open van de site waaronder ze zijn opgeslagen en vink je “Cookies van derden bewaren die onder deze site zijn opgeslagen” uit. De eigen cookies van die site blijven, net als de cookies die de andere sites plaatsen als je ze bezoekt. Cookies van derden die niet per site apart worden gehouden, horen overal bij hun eigen site, dus alleen de regel van die site beslist erover.\n\nOudere versies van deze extensie, en Cookie AutoDelete, negeren deze optie: een regel die je daar importeert, bewaart die cookies weer."
   },
   "helpImportExportTitle": {
     "message": "Importeren en exporteren"

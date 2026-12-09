@@ -97,6 +97,7 @@ describe("matchKeepRules()", () => {
     expect(matchKeepRules(withRules(youtube), embeddedYouTube, false)).toEqual({
       matched: undefined,
       ownMatch: youtube,
+      partition: "notKept",
     });
   });
 
@@ -253,5 +254,243 @@ describe("isPartitionKept()", () => {
     const grey = withRules(youtube, rule("*.lenovo.com", ListType.GREY));
     expect(isPartitionKept(grey, embeddedYouTube, false)).toBe(true);
     expect(isPartitionKept(grey, embeddedYouTube, true)).toBe(false);
+  });
+});
+
+/**
+ * Issue #692: the rule of the site a cookie is partitioned under can turn
+ * off "Keep third-party cookies stored under this site" (firstPartyOnly).
+ * Then a cookie of another site partitioned under it goes even while a
+ * rule keeps that other site. First-party partitioned cookies and
+ * unpartitioned ones are untouched, and an absent field keeps them as
+ * before.
+ */
+describe("the embedding site's firstPartyOnly option (#692)", () => {
+  const lenovoFirstPartyOnly: Expression = {
+    ...lenovo,
+    firstPartyOnly: true,
+  };
+  const keptBoth = withRules(youtube, lenovoFirstPartyOnly);
+
+  describe("matchKeepRules()", () => {
+    it("drops the own match of a third-party cookie under a site that turns the option off", () => {
+      expect(matchKeepRules(keptBoth, embeddedYouTube, false)).toEqual({
+        matched: undefined,
+        ownMatch: youtube,
+        partition: "thirdPartyNotKept",
+      });
+    });
+
+    it("keeps it as before while the option is unset or explicitly on", () => {
+      expect(
+        matchKeepRules(withRules(youtube, lenovo), embeddedYouTube, false)
+      ).toEqual({ matched: youtube, ownMatch: youtube });
+      const lenovoKeepsThirdParty = { ...lenovo, firstPartyOnly: false };
+      expect(
+        matchKeepRules(
+          withRules(youtube, lenovoKeepsThirdParty),
+          embeddedYouTube,
+          false
+        )
+      ).toEqual({ matched: youtube, ownMatch: youtube });
+    });
+
+    it("still keeps the site's first-party partitioned cookies", () => {
+      const beyondunreal: Expression = {
+        ...rule("*.beyondunreal.com"),
+        firstPartyOnly: true,
+      };
+      expect(
+        matchKeepRules(withRules(beyondunreal), cfClearance, false)
+      ).toEqual({ matched: beyondunreal, ownMatch: beyondunreal });
+    });
+
+    it("leaves unpartitioned cookies alone, on either side", () => {
+      // The embedded site's own session, while the embedder drops
+      // third-party cookies.
+      expect(matchKeepRules(keptBoth, ownYouTube, false).matched).toBe(
+        youtube
+      );
+      // The option on a cookie's OWN site's rule says nothing about it.
+      const youtubeFirstPartyOnly = { ...youtube, firstPartyOnly: true };
+      expect(
+        matchKeepRules(withRules(youtubeFirstPartyOnly), ownYouTube, false)
+          .matched
+      ).toBe(youtubeFirstPartyOnly);
+    });
+
+    it("looks only at the embedding site's rule, not the cookie's own", () => {
+      const youtubeFirstPartyOnly = { ...youtube, firstPartyOnly: true };
+      expect(
+        matchKeepRules(
+          withRules(youtubeFirstPartyOnly, lenovo),
+          embeddedYouTube,
+          false
+        ).matched
+      ).toBe(youtubeFirstPartyOnly);
+    });
+
+    it("keeps nothing for a cookie its own host has no rule for, as before", () => {
+      expect(
+        matchKeepRules(withRules(lenovoFirstPartyOnly), embeddedYouTube, false)
+      ).toEqual({ matched: undefined, ownMatch: undefined });
+    });
+  });
+
+  describe("at a startup cleanup", () => {
+    it("drops it under a Whitelist rule that turns the option off", () => {
+      expect(matchKeepRules(keptBoth, embeddedYouTube, true)).toEqual({
+        matched: undefined,
+        ownMatch: youtube,
+        partition: "thirdPartyNotKept",
+      });
+    });
+
+    it("reports a Greylist embedder as not kept at all, whatever its option says", () => {
+      const greyFirstPartyOnly: Expression = {
+        ...rule("*.lenovo.com", ListType.GREY),
+        firstPartyOnly: true,
+      };
+      const state = withRules(youtube, greyFirstPartyOnly);
+      // Before the restart the Greylist rule keeps lenovo.com, and its
+      // option drops the third-party cookie.
+      expect(matchKeepRules(state, embeddedYouTube, false).partition).toBe(
+        "thirdPartyNotKept"
+      );
+      // At the restart it keeps nothing, so the #511 reason applies.
+      expect(matchKeepRules(state, embeddedYouTube, true).partition).toBe(
+        "notKept"
+      );
+    });
+
+    it("keeps it under a Whitelist embedder with the option on, as before", () => {
+      expect(
+        matchKeepRules(withRules(youtube, lenovo), embeddedYouTube, true)
+          .matched
+      ).toBe(youtube);
+    });
+  });
+
+  describe("partition keys of both browsers", () => {
+    it.each([
+      ["Firefox (Total Cookie Protection)", { topLevelSite: "https://lenovo.com" }],
+      [
+        "Chrome (CHIPS)",
+        { hasCrossSiteAncestor: true, topLevelSite: "https://lenovo.com" },
+      ],
+      // Firefox ESR 140 writes a non-default port into the key (#432).
+      ["Firefox ESR with a port", { topLevelSite: "http://lenovo.com:8080" }],
+    ])("reads the embedding site from a %s key", (_label, partitionKey) => {
+      const embedded = cookie({
+        domain: ".youtube.com",
+        name: "VISITOR_INFO1_LIVE",
+        partitionKey: partitionKey as browser.cookies.Cookie["partitionKey"],
+      });
+      expect(isPartitionKept(keptBoth, embedded, false)).toBe(false);
+      expect(
+        isPartitionKept(withRules(youtube, lenovo), embedded, false)
+      ).toBe(true);
+    });
+  });
+
+  describe("isPartitionKept()", () => {
+    it("is false under a site whose rule turns the option off", () => {
+      expect(isPartitionKept(keptBoth, embeddedYouTube, false)).toBe(false);
+      expect(isPartitionKept(keptBoth, embeddedYouTube, true)).toBe(false);
+    });
+
+    it("stays true for first-party partitioned and unpartitioned cookies", () => {
+      const beyondunreal: Expression = {
+        ...rule("*.beyondunreal.com"),
+        firstPartyOnly: true,
+      };
+      expect(isPartitionKept(withRules(beyondunreal), cfClearance, false)).toBe(
+        true
+      );
+      expect(isPartitionKept(keptBoth, ownYouTube, false)).toBe(true);
+    });
+  });
+
+  describe("isSafeToClean()", () => {
+    it("cleans the third-party cookie with its own reason, naming the cookie's own rule", () => {
+      const result = judge(keptBoth, embeddedYouTube);
+      expect(result.cleanCookie).toBe(true);
+      expect(result.reason).toBe(ReasonClean.ThirdPartyNotKept);
+      expect(result.expression).toBe(youtube);
+    });
+
+    it("cleans it at a startup cleanup too", () => {
+      const result = judge(keptBoth, embeddedYouTube, { greyCleanup: true });
+      expect(result.cleanCookie).toBe(true);
+      expect(result.reason).toBe(ReasonClean.ThirdPartyNotKept);
+    });
+
+    it("still keeps it while the embedding site is open", () => {
+      const result = judge(keptBoth, embeddedYouTube, {
+        openTabs: ["lenovo.com"],
+      });
+      expect(result.cleanCookie).toBe(false);
+      expect(result.reason).toBe(ReasonKeep.OpenTabs);
+    });
+
+    it("keeps the embedding site's own and first-party partitioned cookies", () => {
+      const lenovoSession = cookie({ domain: ".lenovo.com", name: "session" });
+      const lenovoChips = cookie({
+        domain: ".lenovo.com",
+        name: "cf_clearance",
+        partitionKey: { topLevelSite: "https://lenovo.com" },
+      });
+      expect(judge(keptBoth, lenovoSession).reason).toBe(
+        ReasonKeep.MatchedExpression
+      );
+      expect(judge(keptBoth, lenovoChips).reason).toBe(
+        ReasonKeep.MatchedExpression
+      );
+    });
+
+    it("keeps the embedded site's own cookies", () => {
+      expect(judge(keptBoth, ownYouTube).reason).toBe(
+        ReasonKeep.MatchedExpression
+      );
+    });
+
+    it("still uses the #511 reason when the embedding site is not kept", () => {
+      const youtubeFirstPartyOnly = { ...youtube, firstPartyOnly: true };
+      expect(
+        judge(withRules(youtubeFirstPartyOnly), embeddedYouTube).reason
+      ).toBe(ReasonClean.PartitionNotKept);
+    });
+  });
+
+  describe("site data", () => {
+    const cleaned = (props: CookiePropertiesCleanup): CleanReasonObject => ({
+      cached: false,
+      cleanCookie: true,
+      cookie: props,
+      expression: youtube,
+      openTabStatus: OpenTabStatus.TabsWasNotIgnored,
+      reason: ReasonClean.ThirdPartyNotKept,
+    });
+
+    it("puts its host in the site-data scope like the #511 case", () => {
+      expect(
+        filterSiteData(cleaned(embeddedYouTube), SiteDataType.LOCALSTORAGE)
+      ).toBe(true);
+    });
+
+    it("still leaves the storage of the kept host alone", async () => {
+      when(global.browser.browsingData.remove)
+        .calledWith(expect.any(Object), expect.any(Object))
+        .mockResolvedValue(undefined as never);
+      expect(
+        await cleanSiteData(
+          keptBoth,
+          SiteDataType.LOCALSTORAGE,
+          [cleaned(embeddedYouTube)],
+          false
+        )
+      ).toEqual([]);
+      expect(global.browser.browsingData.remove).not.toHaveBeenCalled();
+    });
   });
 });

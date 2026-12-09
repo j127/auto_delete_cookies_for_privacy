@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Alle Cookies bis zum Neustart behalten"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Drittanbieter-Cookies behalten, die unter dieser Website gespeichert sind"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Drittanbieter-Cookies, die unter dieser Website gespeichert sind, bis zum Neustart behalten"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies, die eingebettete Inhalte anderer Websites wie Videos oder Anmelde-Buttons hier speichern. Entferne das Häkchen, um sie zu löschen, auch wenn du diese Websites behältst."
+  },
   "cookieNameAddLabel": {
     "message": "Cookie-Namen oder Muster zum Behalten hinzufügen"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Bereinigt: $matchedExpression$ auf der $listType$ behält die eigenen Cookies der Website, dieses ist aber unter $mainDomain$ gespeichert, dessen Regel keine Drittanbieter-Cookies behält",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Löscht Drittanbieter-Cookies"
+  },
   "removedAllExpressionsText": {
     "message": "Alle gespeicherten Websites wurden entfernt."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Eine Regel behält alle Cookies einer Website, außer du entfernst in ihren Optionen das Häkchen bei „Alle Cookies behalten“. Dann behält sie nur die Cookies, die du ankreuzt, und die übrigen Cookies der Website werden gelöscht.\n\nDie Liste zeigt die Namen, die die Regel behält, und die Cookies, die die Website gerade gesetzt hat. Um ein Cookie zu behalten, das noch nicht da ist, oder eine Gruppe von Cookies mit wechselnden Namen, gib einen Namen oder ein Muster in das Feld über der Liste ein und wähle „Hinzufügen“:\n\n• sid — nur das Cookie namens sid\n• auth_* — jedes Cookie, dessen Name mit auth_ beginnt\n• *_session — jedes Cookie, dessen Name auf _session endet\n• a\\* — das Cookie namens a* (\\* ist ein echtes Sternchen)\n\nBei Namen zählt die Groß- und Kleinschreibung. Unter jedem Muster zeigt die Liste, welche aktuellen Cookies der Website es erfasst.\n\nÄltere Versionen dieser Erweiterung und Cookie AutoDelete lesen ein Muster wie auth_* als einen einzigen Cookie-Namen. Regeln mit Mustern, die du dort importierst, behalten für diese Muster nichts, also werden diese Cookies gelöscht."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Drittanbieter-Cookies unter einer Website"
+  },
+  "helpThirdPartyBody": {
+    "message": "Inhalte, die eine Seite von einer anderen Website einbettet, etwa ein Video oder ein Anmelde-Button, können ebenfalls Cookies setzen. Firefox hält diese Drittanbieter-Cookies für jede Website, die du besuchst, getrennt, und Chrome macht das Gleiche mit denen, die es anfordern. So ein Cookie wird nur auf der Website verwendet, unter der es gespeichert ist.\n\nEine Regel behält die Cookies ihrer eigenen Website, nicht die, die andere Websites unter ihr speichern: Ein Drittanbieter-Cookie bleibt nur, solange sowohl seine eigene Website als auch die Website, unter der es gespeichert ist, behalten werden.\n\nUm sie auch dann zu löschen, klappe die Regel der Website auf, unter der sie gespeichert sind, und entferne das Häkchen bei „Drittanbieter-Cookies behalten, die unter dieser Website gespeichert sind“. Die eigenen Cookies dieser Website bleiben, ebenso die Cookies, die die anderen Websites setzen, wenn du sie besuchst. Drittanbieter-Cookies, die nicht pro Website getrennt gehalten werden, gehören überall zu ihrer eigenen Website, also entscheidet nur deren Regel über sie.\n\nÄltere Versionen dieser Erweiterung und Cookie AutoDelete ignorieren diese Option: Eine Regel, die du dort importierst, behält diese Cookies wieder."
   },
   "helpImportExportTitle": {
     "message": "Import und Export"

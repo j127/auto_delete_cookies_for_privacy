@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Behåll alla kakor till omstart"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Behåll tredjepartskakor som lagras under den här webbplatsen"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Behåll tredjepartskakor som lagras under den här webbplatsen till omstart"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Kakor som innehåll från andra webbplatser, till exempel videor eller inloggningsknappar, lagrar här när det är inbäddat. Avmarkera för att radera dem även när du behåller de webbplatserna."
+  },
   "cookieNameAddLabel": {
     "message": "Lägg till ett kaknamn eller mönster att behålla"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Städad: $matchedExpression$ på $listType$ behåller webbplatsens egna kakor, men den här är lagrad under $mainDomain$, vars regel inte behåller tredjepartskakor",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Rensar tredjepartskakor"
+  },
   "removedAllExpressionsText": {
     "message": "Alla sparade webbplatser togs bort."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "En regel behåller alla en webbplats kakor om du inte avmarkerar ”Behåll alla kakor” i dess alternativ. Då behåller den bara kakorna du markerar, och webbplatsens övriga kakor rensas.\n\nListan visar namnen som regeln behåller och kakorna som webbplatsen har satt just nu. För att behålla en kaka som inte finns än, eller en familj av kakor vars namn ändras, skriver du ett namn eller mönster i rutan ovanför listan och väljer Lägg till:\n\n• sid — bara kakan som heter sid\n• auth_* — varje kaka vars namn börjar med auth_\n• *_session — varje kaka vars namn slutar med _session\n• a\\* — kakan som heter a* (\\* är en riktig asterisk)\n\nNamn är skiftlägeskänsliga. Under varje mönster visar listan vilka av webbplatsens nuvarande kakor det täcker.\n\nÄldre versioner av det här tillägget, och Cookie AutoDelete, läser ett mönster som auth_* som ett enda kaknamn. Regler med mönster som du importerar dit behåller ingenting för de mönstren, så de kakorna rensas."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Tredjepartskakor som lagras under en webbplats"
+  },
+  "helpThirdPartyBody": {
+    "message": "Innehåll som en sida bäddar in från en annan webbplats, till exempel en video eller en inloggningsknapp, kan också sätta kakor. Firefox håller dessa tredjepartskakor åtskilda för varje webbplats du besöker, och Chrome gör samma sak med dem som ber om det. En sådan kaka används bara på webbplatsen den är lagrad under.\n\nEn regel behåller sin egen webbplats kakor, inte dem som andra webbplatser lagrar under den: en tredjepartskaka stannar bara så länge både dess egen webbplats och webbplatsen den är lagrad under behålls.\n\nFör att radera dem även då fäller du ut regeln för webbplatsen de är lagrade under och avmarkerar ”Behåll tredjepartskakor som lagras under den här webbplatsen”. Webbplatsens egna kakor stannar, och det gör även kakorna som de andra webbplatserna sätter när du besöker dem. Tredjepartskakor som inte hålls åtskilda per webbplats hör till sin egen webbplats överallt, så bara den webbplatsens regel bestämmer över dem.\n\nÄldre versioner av det här tillägget, och Cookie AutoDelete, ignorerar det här alternativet: en regel som du importerar dit behåller de kakorna igen."
   },
   "helpImportExportTitle": {
     "message": "Import och export"

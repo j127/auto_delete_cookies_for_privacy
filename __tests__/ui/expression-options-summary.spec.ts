@@ -92,4 +92,31 @@ describe("expressionOptionsSummary", () => {
       })
     ).toBe("summaryAllCookiesText · summaryClearsTypesText Cache");
   });
+// #692: a rule that drops the third-party cookies stored under its site
+  // no longer keeps everything.
+  it("says a rule clears the third-party cookies stored under its site", () => {
+    expect(expressionOptionsSummary({ ...base, firstPartyOnly: true })).toBe(
+      "summaryAllCookiesText · summaryClearsThirdPartyText"
+    );
+  });
+
+  it("lists the third-party part after the cookies and site-data parts", () => {
+    expect(
+      expressionOptionsSummary({
+        ...base,
+        cleanAllCookies: false,
+        cookieNames: ["sid"],
+        cleanSiteData: [SiteDataType.CACHE],
+        firstPartyOnly: true,
+      })
+    ).toBe(
+      "summaryNamedCookiesText 1 · summaryClearsTypesText Cache · summaryClearsThirdPartyText"
+    );
+  });
+
+  it("still keeps everything when firstPartyOnly is false", () => {
+    expect(expressionOptionsSummary({ ...base, firstPartyOnly: false })).toBe(
+      "summaryKeepsEverythingText"
+    );
+  });
 });

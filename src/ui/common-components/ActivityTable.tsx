@@ -92,7 +92,8 @@ const returnReasonMessages = (cleanReasonObject: CleanReasonObject) => {
       ]);
     }
 
-    case ReasonClean.PartitionNotKept: {
+    case ReasonClean.PartitionNotKept:
+    case ReasonClean.ThirdPartyNotKept: {
       return browser.i18n.getMessage(reason, [
         matchedExpression ? matchedExpression.expression : "",
         matchedExpression && matchedExpression.listType === ListType.GREY

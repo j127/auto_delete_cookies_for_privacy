@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Simpan semua cookie sampai mulai ulang"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Simpan cookie pihak ketiga yang tersimpan di bawah situs ini"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Simpan cookie pihak ketiga yang tersimpan di bawah situs ini sampai mulai ulang"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookie yang disimpan di sini oleh konten tersemat dari situs lain, seperti video atau tombol masuk. Hapus centang untuk menghapusnya meski Anda menyimpan situs-situs itu."
+  },
   "cookieNameAddLabel": {
     "message": "Tambahkan nama atau pola cookie untuk disimpan"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Dibersihkan: $matchedExpression$ di $listType$ menyimpan cookie milik situs itu sendiri, tapi yang ini tersimpan di bawah $mainDomain$, yang aturannya tidak menyimpan cookie pihak ketiga",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Membersihkan cookie pihak ketiga"
+  },
   "removedAllExpressionsText": {
     "message": "Semua situs tersimpan telah dihapus."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Aturan menyimpan semua cookie situs kecuali Anda menghapus centang “Simpan semua cookie” di opsinya. Setelah itu, aturan hanya menyimpan cookie yang Anda centang, dan cookie lain dari situs itu dibersihkan.\n\nDaftar menampilkan nama yang disimpan aturan dan cookie yang dipasang situs saat ini. Untuk menyimpan cookie yang belum ada, atau sekelompok cookie yang namanya berubah-ubah, ketik nama atau pola di kotak di atas daftar lalu pilih Tambah:\n\n• sid — hanya cookie bernama sid\n• auth_* — setiap cookie yang namanya diawali auth_\n• *_session — setiap cookie yang namanya diakhiri _session\n• a\\* — cookie bernama a* (\\* adalah tanda bintang sungguhan)\n\nNama peka huruf besar-kecil. Di bawah setiap pola, daftar menunjukkan cookie situs saat ini mana yang dicakupnya.\n\nVersi lama ekstensi ini, dan Cookie AutoDelete, membaca pola seperti auth_* sebagai satu nama cookie. Aturan berpola yang Anda impor ke sana tidak menyimpan apa pun untuk pola tersebut, sehingga cookie tersebut dibersihkan."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookie pihak ketiga yang tersimpan di bawah situs"
+  },
+  "helpThirdPartyBody": {
+    "message": "Konten yang disematkan halaman dari situs lain, seperti video atau tombol masuk, juga bisa memasang cookie. Firefox memisahkan cookie pihak ketiga ini untuk setiap situs yang Anda kunjungi, dan Chrome melakukan hal yang sama untuk cookie yang memintanya. Cookie seperti itu hanya dipakai di situs tempat ia tersimpan.\n\nAturan menyimpan cookie situsnya sendiri, bukan cookie yang disimpan situs lain di bawahnya: cookie pihak ketiga hanya bertahan selama situsnya sendiri dan situs tempat ia tersimpan sama-sama disimpan.\n\nUntuk menghapusnya bahkan saat itu, bentangkan aturan situs tempat cookie itu tersimpan dan hapus centang “Simpan cookie pihak ketiga yang tersimpan di bawah situs ini”. Cookie milik situs itu sendiri tetap ada, begitu juga cookie yang dipasang situs lain saat Anda mengunjunginya. Cookie pihak ketiga yang tidak dipisahkan per situs menjadi milik situsnya sendiri di mana pun, jadi hanya aturan situs itu yang menentukannya.\n\nVersi lama ekstensi ini, dan Cookie AutoDelete, mengabaikan opsi ini: aturan yang Anda impor ke sana kembali menyimpan cookie tersebut."
   },
   "helpImportExportTitle": {
     "message": "Impor dan ekspor"

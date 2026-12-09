@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Manter todos os cookies até reiniciar"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Manter cookies de terceiros guardados sob este site"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Manter cookies de terceiros guardados sob este site até reiniciar"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies que conteúdo de outros sites, como vídeos ou botões de início de sessão, guarda aqui enquanto está incorporado. Desmarque para os apagar mesmo quando mantém esses sites."
+  },
   "cookieNameAddLabel": {
     "message": "Adicionar um nome ou padrão de cookie a manter"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Limpo: $matchedExpression$ na $listType$ mantém os cookies do próprio site, mas este está guardado sob $mainDomain$, cuja regra não mantém cookies de terceiros",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Apaga cookies de terceiros"
+  },
   "removedAllExpressionsText": {
     "message": "Todos os sites guardados foram removidos."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Uma regra mantém todos os cookies de um site, a não ser que desmarque «Manter todos os cookies» nas respetivas opções. Nesse caso, mantém apenas os cookies que marcar, e os restantes cookies do site são limpos.\n\nA lista mostra os nomes que a regra mantém e os cookies que o site definiu neste momento. Para manter um cookie que ainda não existe, ou uma família de cookies cujos nomes mudam, escreva um nome ou padrão na caixa acima da lista e escolha «Adicionar»:\n\n• sid — apenas o cookie chamado sid\n• auth_* — todos os cookies cujo nome começa por auth_\n• *_session — todos os cookies cujo nome termina em _session\n• a\\* — o cookie chamado a* (\\* é um asterisco verdadeiro)\n\nOs nomes distinguem maiúsculas de minúsculas. Por baixo de cada padrão, a lista mostra que cookies atuais do site abrange.\n\nAs versões anteriores desta extensão, e o Cookie AutoDelete, leem um padrão como auth_* como um único nome de cookie. As regras com padrões que importar para lá não mantêm nada para esses padrões, pelo que esses cookies são limpos."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookies de terceiros guardados sob um site"
+  },
+  "helpThirdPartyBody": {
+    "message": "O conteúdo que uma página incorpora de outro site, como um vídeo ou um botão de início de sessão, também pode definir cookies. O Firefox guarda estes cookies de terceiros em separado para cada site que visita, e o Chrome faz o mesmo com os que o pedem. Um cookie destes só é usado no site sob o qual está guardado.\n\nUma regra mantém os cookies do próprio site, não os que outros sites guardam sob ele: um cookie de terceiros só fica enquanto forem mantidos tanto o seu próprio site como o site sob o qual está guardado.\n\nPara os apagar mesmo assim, expanda a regra do site sob o qual estão guardados e desmarque «Manter cookies de terceiros guardados sob este site». Os cookies do próprio site ficam, tal como os cookies que os outros sites definem quando os visita. Os cookies de terceiros que não são guardados em separado por site pertencem ao seu próprio site em todo o lado, pelo que só a regra desse site decide sobre eles.\n\nAs versões anteriores desta extensão, e o Cookie AutoDelete, ignoram esta opção: uma regra que importar para lá volta a manter esses cookies."
   },
   "helpImportExportTitle": {
     "message": "Importar e exportar"

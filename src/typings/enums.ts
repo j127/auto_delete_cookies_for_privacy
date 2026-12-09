@@ -99,6 +99,7 @@ export enum ReasonClean {
   CADSiteDataCookie = "reasonCADSiteDataCookie",
   CADSiteDataCookieRestart = "reasonCADSiteDataCookieRestart",
   PartitionNotKept = "reasonCleanPartitionNotKept",
+  ThirdPartyNotKept = "reasonCleanThirdPartyNotKept",
 }
 
 export enum OpenTabStatus {

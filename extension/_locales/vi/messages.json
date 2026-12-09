@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Giữ mọi cookie đến khi khởi động lại"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Giữ cookie bên thứ ba được lưu dưới trang này"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Giữ cookie bên thứ ba được lưu dưới trang này đến khi khởi động lại"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookie mà nội dung từ trang khác, như video hay nút đăng nhập, lưu ở đây khi được nhúng. Bỏ chọn để xóa chúng ngay cả khi bạn giữ các trang đó."
+  },
   "cookieNameAddLabel": {
     "message": "Thêm tên hoặc mẫu cookie cần giữ"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Đã dọn: $matchedExpression$ trong $listType$ giữ cookie riêng của trang, nhưng cookie này được lưu dưới $mainDomain$, trang có quy tắc không giữ cookie bên thứ ba",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Xóa cookie bên thứ ba"
+  },
   "removedAllExpressionsText": {
     "message": "Đã xóa mọi trang đã lưu."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Một quy tắc giữ mọi cookie của trang, trừ khi bạn bỏ chọn “Giữ mọi cookie” trong tùy chọn của nó. Khi đó nó chỉ giữ các cookie bạn chọn, còn các cookie khác của trang bị dọn.\n\nDanh sách hiển thị các tên mà quy tắc giữ và các cookie trang đang đặt lúc này. Để giữ một cookie chưa có, hoặc một nhóm cookie có tên thay đổi, hãy gõ tên hoặc mẫu vào ô phía trên danh sách rồi chọn Thêm:\n\n• sid — chỉ cookie có tên sid\n• auth_* — mọi cookie có tên bắt đầu bằng auth_\n• *_session — mọi cookie có tên kết thúc bằng _session\n• a\\* — cookie có tên a* (\\* là một dấu sao thật)\n\nTên phân biệt chữ hoa chữ thường. Dưới mỗi mẫu, danh sách cho biết mẫu đó bao gồm những cookie hiện tại nào của trang.\n\nCác phiên bản cũ hơn của tiện ích này, và Cookie AutoDelete, đọc một mẫu như auth_* như một tên cookie duy nhất. Các quy tắc có mẫu mà bạn nhập vào đó sẽ không giữ gì cho các mẫu ấy, nên các cookie đó bị dọn."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookie bên thứ ba được lưu dưới một trang"
+  },
+  "helpThirdPartyBody": {
+    "message": "Nội dung mà một trang nhúng từ trang khác, như video hay nút đăng nhập, cũng có thể đặt cookie. Firefox giữ riêng các cookie bên thứ ba này cho từng trang bạn truy cập, và Chrome cũng làm vậy với những cookie yêu cầu điều đó. Một cookie như thế chỉ được dùng trên trang mà nó được lưu dưới.\n\nMột quy tắc giữ cookie của chính trang nó, không phải cookie mà các trang khác lưu dưới nó: một cookie bên thứ ba chỉ còn lại khi cả trang của chính nó lẫn trang mà nó được lưu dưới đều được giữ.\n\nĐể xóa chúng ngay cả khi đó, hãy mở rộng quy tắc của trang mà chúng được lưu dưới và bỏ chọn “Giữ cookie bên thứ ba được lưu dưới trang này”. Cookie riêng của trang đó vẫn còn, cũng như cookie mà các trang khác đặt khi bạn truy cập chúng. Cookie bên thứ ba không được giữ riêng theo từng trang thì ở đâu cũng thuộc về trang của chính nó, nên chỉ quy tắc của trang đó quyết định về chúng.\n\nCác phiên bản cũ hơn của tiện ích này, và Cookie AutoDelete, bỏ qua tùy chọn này: một quy tắc bạn nhập vào đó sẽ lại giữ các cookie ấy."
   },
   "helpImportExportTitle": {
     "message": "Nhập và xuất"

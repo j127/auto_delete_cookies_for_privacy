@@ -289,7 +289,7 @@ export default class SyncService extends StoreUser {
     const state = StoreUser.store.getState();
     if (!SyncService.isEnabled(state)) return;
     const changeAt = SyncService.pendingChangeAt;
-    const { text, sum } = SyncService.localSnapshot(state);
+    const { snapshot, text, sum } = SyncService.localSnapshot(state);
     const book = await SyncService.loadBookkeeping();
     if (!force && (sum === book.writtenSum || sum === book.appliedSum)) {
       SyncService.clearPending(changeAt);
@@ -315,7 +315,10 @@ export default class SyncService extends StoreUser {
       (book.writtenAt ?? 0) + 1
     );
     const meta: SyncMeta = {
-      v: SYNC_FORMAT_VERSION,
+      // The snapshot's own format (snapshotFormat): 1 unless a rule needs
+      // format 2, so devices that read only format 1 keep syncing until
+      // then, and leave the snapshot alone after (#692).
+      v: snapshot.v,
       n: chunks.length,
       sum: checksum(text),
       at,

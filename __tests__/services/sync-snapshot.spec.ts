@@ -20,6 +20,7 @@ import {
   serializeSnapshot,
   snapshotToSyncedData,
   splitIntoChunks,
+  snapshotFormat,
   SYNC_FORMAT_VERSION,
   SYNCED_SETTINGS,
   type CompactRule,
@@ -480,5 +481,173 @@ describe("chunking", () => {
     const chunks = splitIntoChunks(text, 120, key);
     expect(fits(chunks, 120)).toBe(true);
     expect(chunks.join("")).toBe(text);
+  });
+});
+
+/**
+ * #692: a rule that does not keep third-party cookies stored under its site
+ * (firstPartyOnly) syncs as `f: true`, in format 2. Every other rule, and
+ * every snapshot without such a rule, reads exactly as in format 1.
+ */
+describe("firstPartyOnly in snapshots (#692)", () => {
+  const lists = (rules: Expression[]): StoreIdToExpressionList => ({
+    default: rules,
+  });
+
+  it("stores `f` only for a rule with the option on, in format 2", () => {
+    const snap = buildSnapshot(
+      stateWith(
+        lists([
+          rule({ expression: "a.com", firstPartyOnly: true }),
+          rule({ expression: "b.com", firstPartyOnly: false }),
+          rule({ expression: "c.com" }),
+        ])
+      )
+    );
+    expect(snap.v).toBe(2);
+    expect(snap.lists.default).toEqual([
+      { e: "a.com", t: "W", f: true },
+      { e: "b.com", t: "W" },
+      { e: "c.com", t: "W" },
+    ]);
+  });
+
+  it("stays format 1, byte for byte, while no rule has the option", () => {
+    const without = buildSnapshot(stateWith(lists([rule()])));
+    const explicitFalse = buildSnapshot(
+      stateWith(lists([rule({ firstPartyOnly: false })]))
+    );
+    expect(without.v).toBe(1);
+    expect(serializeSnapshot(explicitFalse)).toBe(serializeSnapshot(without));
+  });
+
+  it("picks the format from the rules", () => {
+    expect(snapshotFormat({ default: [] })).toBe(1);
+    expect(snapshotFormat({ default: [{ e: "a.com", t: "W" }] })).toBe(1);
+    expect(
+      snapshotFormat({ default: [{ e: "a.com", t: "W", f: true }] })
+    ).toBe(2);
+    expect(SYNC_FORMAT_VERSION).toBe(2);
+  });
+
+  it("costs nine bytes per rule with the option", () => {
+    const off = serializeSnapshot(buildSnapshot(stateWith(lists([rule()]))));
+    const on = serializeSnapshot(
+      buildSnapshot(stateWith(lists([rule({ firstPartyOnly: true })])))
+    );
+    // `,"f":true`, and the format digit stays one character.
+    expect(on.length - off.length).toBe(9);
+  });
+
+  it("reads `f` back from a format-2 snapshot", () => {
+    const parsed = parseSnapshot(
+      JSON.stringify({
+        v: 2,
+        lists: { default: [{ e: "a.com", t: "W", f: true }] },
+        settings: {},
+      })
+    );
+    expect(parsed).toEqual({
+      ok: true,
+      snapshot: {
+        v: 2,
+        lists: { default: [{ e: "a.com", t: "W", f: true }] },
+        settings: {},
+      },
+    });
+  });
+
+  it("reads `f: false` as the default, and skips a rule whose `f` is not a boolean", () => {
+    const parsed = parseSnapshot(
+      JSON.stringify({
+        v: 2,
+        lists: {
+          default: [
+            { e: "a.com", t: "W", f: false },
+            { e: "b.com", t: "W", f: "yes" },
+          ],
+        },
+        settings: {},
+      })
+    );
+    expect(parsed).toEqual({
+      ok: true,
+      snapshot: {
+        v: 1,
+        lists: { default: [{ e: "a.com", t: "W" }] },
+        settings: {},
+      },
+    });
+  });
+
+  it("reports a format past 2 as newer", () => {
+    expect(
+      parseSnapshot(JSON.stringify({ v: 3, lists: {}, settings: {} }))
+    ).toEqual({ ok: false, reason: "newer" });
+  });
+
+  it("expands `f` into firstPartyOnly and leaves the field off otherwise", () => {
+    const [on, off] = rulesToExpressions(
+      [
+        { e: "a.com", t: "W", f: true },
+        { e: "b.com", t: "G" },
+      ],
+      "default"
+    );
+    expect(on.firstPartyOnly).toBe(true);
+    expect("firstPartyOnly" in off).toBe(false);
+  });
+
+  it("round-trips through build, serialize, parse and apply", () => {
+    const text = serializeSnapshot(
+      buildSnapshot(
+        stateWith(
+          lists([
+            rule({
+              expression: "x.com",
+              listType: ListType.GREY,
+              firstPartyOnly: true,
+            }),
+          ])
+        )
+      )
+    );
+    const parsed = parseSnapshot(text);
+    if (!parsed.ok) throw new Error("did not parse");
+    expect(snapshotToSyncedData(parsed.snapshot).lists.default).toEqual([
+      {
+        expression: "x.com",
+        listType: ListType.GREY,
+        storeId: "default",
+        cookieNames: [],
+        cleanSiteData: [],
+        firstPartyOnly: true,
+      },
+    ]);
+  });
+
+  it("keeps `f` through a first-sync merge, and lets the synced side win", () => {
+    const merged = mergeSnapshots(
+      snapshot([
+        { e: "a.com", t: "W", f: true },
+        { e: "b.com", t: "W", f: true },
+      ]),
+      snapshot([{ e: "b.com", t: "W" }])
+    );
+    expect(merged.v).toBe(2);
+    expect(merged.lists.default).toEqual([
+      { e: "a.com", t: "W", f: true },
+      { e: "b.com", t: "W" },
+    ]);
+  });
+
+  it("goes back to format 1 when canonical form loses the last `f`", () => {
+    expect(
+      canonicalSnapshot({
+        v: 2,
+        lists: { default: [{ e: "a.com", t: "W" }] },
+        settings: {},
+      }).v
+    ).toBe(1);
   });
 });

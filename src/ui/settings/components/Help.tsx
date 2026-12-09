@@ -41,6 +41,7 @@ const HELP_SECTIONS: {
   },
   { titleKey: "helpPatternsTitle", bodyKey: "helpPatternsBody" },
   { titleKey: "helpCookieNamesTitle", bodyKey: "helpCookieNamesBody" },
+  { titleKey: "helpThirdPartyTitle", bodyKey: "helpThirdPartyBody" },
   { titleKey: "helpImportExportTitle", bodyKey: "helpImportExportBody" },
   { titleKey: "helpLogTitle", bodyKey: "helpLogBody" },
   { titleKey: "helpPermissionsTitle", bodyKey: "helpPermissionsBody" },

@@ -509,6 +509,18 @@
     "message": "Keep All Cookies until restart",
     "description": "Keep All Cookies until restart. Found in Expression Options. For Greylist entries."
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Keep third-party cookies stored under this site",
+    "description": "Keep third-party cookies stored under this site. Found in Expression Options. For Whitelist entries. Third-party cookies here are the cookies that content embedded from other sites (videos, sign-in buttons) stores while partitioned under this site (#692)."
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Keep third-party cookies stored under this site until restart",
+    "description": "Keep third-party cookies stored under this site until restart. Found in Expression Options. For Greylist entries."
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies that content from other sites, such as videos or sign-in buttons, stores while embedded here. Untick to delete them even when you keep those sites.",
+    "description": "Muted line under the “Keep third-party cookies stored under this site” option in Expression Options: what those cookies are and what unticking does."
+  },
   "cookieNameAddLabel": {
     "message": "Add a cookie name or pattern to keep",
     "description": "Accessible label and tooltip of the field that adds a cookie name or pattern to a keep rule (Expression Options)"
@@ -978,6 +990,24 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Cleaned: $matchedExpression$ on the $listType$ keeps the site's own cookies, but this one is stored under $mainDomain$, whose rule does not keep third-party cookies",
+    "description": "Cleaned: $matchedExpression$ on the $listType$ keeps the site's own cookies, but this one is stored under $mainDomain$ (a cookie partitioned under another site), whose rule has “Keep third-party cookies stored under this site” turned off. Used in cleanup logs.",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1825,6 +1855,10 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Clears third-party cookies",
+    "description": "Options summary part: the third-party cookies stored under the site get cleaned"
+  },
   "removedAllExpressionsText": {
     "message": "All saved sites were removed.",
     "description": "Success alert after the remove-all confirmation"
@@ -1974,6 +2008,14 @@
   "helpCookieNamesBody": {
     "message": "A rule keeps all of a site's cookies unless you untick “Keep All Cookies” in its options. Then it keeps only the cookies you tick, and the site's other cookies are cleaned.\n\nThe list shows the names the rule keeps and the cookies the site has set right now. To keep a cookie that isn't there yet, or a family of cookies whose names change, type a name or pattern in the box above the list and choose Add:\n\n• sid — only the cookie named sid\n• auth_* — every cookie whose name starts with auth_\n• *_session — every cookie whose name ends with _session\n• a\\* — the cookie named a* (\\* is a real asterisk)\n\nNames are case-sensitive. Under each pattern, the list shows which of the site's current cookies it covers.\n\nOlder versions of this extension, and Cookie AutoDelete, read a pattern such as auth_* as one cookie name. Rules with patterns that you import there keep nothing for those patterns, so those cookies are cleaned.",
     "description": "Help section body: keeping only some cookies, cookie-name patterns. Keep sid, auth_*, *_session, a* and a\\* as they are."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Third-party cookies stored under a site",
+    "description": "Help section title"
+  },
+  "helpThirdPartyBody": {
+    "message": "Content that a page embeds from another site, such as a video or a sign-in button, can set cookies too. Firefox keeps these third-party cookies apart for each site you visit, and Chrome does the same for those that ask for it. Such a cookie is only used on the site it is stored under.\n\nA rule keeps its own site's cookies, not the ones other sites store under it: a third-party cookie stays only while both its own site and the site it is stored under are kept.\n\nTo delete them even then, expand the rule of the site they are stored under and untick “Keep third-party cookies stored under this site”. That site's own cookies stay, and so do the cookies the other sites set when you visit them. Third-party cookies that are not kept apart per site belong to their own site everywhere, so only that site's rule decides about them.\n\nOlder versions of this extension, and Cookie AutoDelete, ignore this option: a rule you import there keeps those cookies again.",
+    "description": "Help section body: third-party (partitioned) cookies stored under a site, and the option that deletes them. Quote the locale's own keepThirdPartyCookiesText."
   },
   "helpImportExportTitle": {
     "message": "Import and export",

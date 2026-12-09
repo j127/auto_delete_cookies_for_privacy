@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Păstrează toate cookie-urile până la repornire"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Păstrează cookie-urile terțe stocate sub acest site"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Păstrează cookie-urile terțe stocate sub acest site până la repornire"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookie-uri pe care conținutul altor site-uri, cum ar fi videoclipuri sau butoane de conectare, le stochează aici cât timp este încorporat. Debifează ca să fie șterse chiar dacă păstrezi acele site-uri."
+  },
   "cookieNameAddLabel": {
     "message": "Adaugă un nume sau un tipar de cookie de păstrat"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Curățat: $matchedExpression$ de pe $listType$ păstrează cookie-urile proprii ale site-ului, dar acesta este stocat sub $mainDomain$, a cărui regulă nu păstrează cookie-urile terțe",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Curăță cookie-urile terțe"
+  },
   "removedAllExpressionsText": {
     "message": "Toate site-urile salvate au fost eliminate."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "O regulă păstrează toate cookie-urile unui site, dacă nu debifezi „Păstrează toate cookie-urile” în opțiunile ei. Atunci păstrează doar cookie-urile pe care le bifezi, iar celelalte cookie-uri ale site-ului sunt curățate.\n\nLista arată numele pe care le păstrează regula și cookie-urile pe care site-ul le-a setat acum. Pentru a păstra un cookie care încă nu există, sau o familie de cookie-uri ale căror nume se schimbă, scrie un nume sau un tipar în caseta de deasupra listei și alege „Adaugă”:\n\n• sid — doar cookie-ul numit sid\n• auth_* — orice cookie al cărui nume începe cu auth_\n• *_session — orice cookie al cărui nume se termină cu _session\n• a\\* — cookie-ul numit a* (\\* este un asterisc real)\n\nNumele țin cont de majuscule. Sub fiecare tipar, lista arată ce cookie-uri actuale ale site-ului acoperă.\n\nVersiunile mai vechi ale acestei extensii, și Cookie AutoDelete, citesc un tipar precum auth_* ca un singur nume de cookie. Regulile cu tipare pe care le imporți acolo nu păstrează nimic pentru acele tipare, așa că acele cookie-uri sunt curățate."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookie-uri terțe stocate sub un site"
+  },
+  "helpThirdPartyBody": {
+    "message": "Conținutul pe care o pagină îl încorporează de pe alt site, cum ar fi un videoclip sau un buton de conectare, poate seta și el cookie-uri. Firefox ține aceste cookie-uri terțe separat pentru fiecare site pe care îl vizitezi, iar Chrome face la fel cu cele care cer asta. Un astfel de cookie e folosit doar pe site-ul sub care e stocat.\n\nO regulă păstrează cookie-urile propriului site, nu pe cele pe care alte site-uri le stochează sub el: un cookie terț rămâne doar cât timp sunt păstrate atât propriul lui site, cât și site-ul sub care e stocat.\n\nCa să le ștergi chiar și atunci, extinde regula site-ului sub care sunt stocate și debifează „Păstrează cookie-urile terțe stocate sub acest site”. Cookie-urile proprii ale acelui site rămân, la fel și cookie-urile pe care celelalte site-uri le setează când le vizitezi. Cookie-urile terțe care nu sunt ținute separat pe site aparțin peste tot propriului lor site, așa că doar regula acelui site decide asupra lor.\n\nVersiunile mai vechi ale acestei extensii, și Cookie AutoDelete, ignoră această opțiune: o regulă pe care o imporți acolo păstrează din nou acele cookie-uri."
   },
   "helpImportExportTitle": {
     "message": "Import și export"

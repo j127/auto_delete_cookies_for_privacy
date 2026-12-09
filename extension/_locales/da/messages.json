@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Behold alle cookies indtil genstart"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Behold tredjepartscookies gemt under dette websted"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Behold tredjepartscookies gemt under dette websted indtil genstart"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies, som indhold fra andre websteder, fx videoer eller loginknapper, gemmer her, mens det er indlejret. Fjern fluebenet for at slette dem, selv når du beholder de websteder."
+  },
   "cookieNameAddLabel": {
     "message": "Tilføj et cookienavn eller mønster, der skal beholdes"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Ryddet: $matchedExpression$ på $listType$ beholder webstedets egne cookies, men denne er gemt under $mainDomain$, hvis regel ikke beholder tredjepartscookies",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Rydder tredjepartscookies"
+  },
   "removedAllExpressionsText": {
     "message": "Alle gemte websteder blev fjernet."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "En regel beholder alle et websteds cookies, medmindre du fjerner fluebenet i “Behold alle cookies” i dens indstillinger. Så beholder den kun de cookies, du sætter flueben ved, og webstedets andre cookies ryddes.\n\nListen viser de navne, reglen beholder, og de cookies, webstedet har sat lige nu. For at beholde en cookie, der ikke findes endnu, eller en familie af cookies med skiftende navne, skal du skrive et navn eller mønster i feltet over listen og vælge Tilføj:\n\n• sid — kun cookien med navnet sid\n• auth_* — alle cookies, hvis navn starter med auth_\n• *_session — alle cookies, hvis navn slutter med _session\n• a\\* — cookien med navnet a* (\\* er en rigtig stjerne)\n\nDer skelnes mellem store og små bogstaver i navne. Under hvert mønster viser listen, hvilke af webstedets nuværende cookies det dækker.\n\nÆldre versioner af denne udvidelse og Cookie AutoDelete læser et mønster som auth_* som ét cookienavn. Regler med mønstre, som du importerer dér, beholder intet for de mønstre, så de cookies ryddes."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Tredjepartscookies gemt under et websted"
+  },
+  "helpThirdPartyBody": {
+    "message": "Indhold, som en side indlejrer fra et andet websted, fx en video eller en loginknap, kan også sætte cookies. Firefox holder disse tredjepartscookies adskilt for hvert websted, du besøger, og Chrome gør det samme med dem, der beder om det. Sådan en cookie bruges kun på det websted, den er gemt under.\n\nEn regel beholder sit eget websteds cookies, ikke dem, andre websteder gemmer under det: en tredjepartscookie bliver kun, så længe både dens eget websted og det websted, den er gemt under, beholdes.\n\nFor at slette dem selv da skal du folde reglen for det websted, de er gemt under, ud og fjerne fluebenet i “Behold tredjepartscookies gemt under dette websted”. Webstedets egne cookies bliver, og det gør de cookies, de andre websteder sætter, når du besøger dem, også. Tredjepartscookies, der ikke holdes adskilt pr. websted, hører til deres eget websted overalt, så kun det websteds regel bestemmer over dem.\n\nÆldre versioner af denne udvidelse og Cookie AutoDelete ignorerer denne indstilling: en regel, du importerer dér, beholder de cookies igen."
   },
   "helpImportExportTitle": {
     "message": "Import og eksport"

@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "保留全部 Cookie 直到重新啟動"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "保留儲存在此網站下的第三方 Cookie"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "保留儲存在此網站下的第三方 Cookie 直到重新啟動"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "其他網站的嵌入內容（例如影片或登入按鈕）在這裡儲存的 Cookie。取消勾選後，即使你保留了那些網站，它們也會被刪除。"
+  },
   "cookieNameAddLabel": {
     "message": "新增要保留的 Cookie 名稱或比對模式"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "已清理：$listType$ 中的 $matchedExpression$ 保留該網站自身的 Cookie，但這個 Cookie 儲存在 $mainDomain$ 之下，而它的規則不保留第三方 Cookie",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "清除第三方 Cookie"
+  },
   "removedAllExpressionsText": {
     "message": "已刪除全部已儲存的網站。"
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "規則會保留網站的所有 Cookie,除非你在其選項中取消勾選「保留全部 Cookie」。取消後,它只保留你勾選的 Cookie,網站的其他 Cookie 會被清除。\n\n清單顯示規則保留的名稱,以及網站目前設定的 Cookie。若要保留尚未出現的 Cookie,或名稱會變動的一組 Cookie,請在清單上方的欄位輸入名稱或比對模式,然後選擇「新增」:\n\n• sid — 只保留名為 sid 的 Cookie\n• auth_* — 名稱以 auth_ 開頭的所有 Cookie\n• *_session — 名稱以 _session 結尾的所有 Cookie\n• a\\* — 名為 a* 的 Cookie(\\* 代表真正的星號)\n\n名稱區分大小寫。每個比對模式下方會列出它符合此網站目前的哪些 Cookie。\n\n本擴充功能的舊版本以及 Cookie AutoDelete 會把 auth_* 這類比對模式當成一個 Cookie 名稱。把含比對模式的規則匯入那裡後,這些模式不會保留任何 Cookie,相應的 Cookie 會被清除。"
+  },
+  "helpThirdPartyTitle": {
+    "message": "儲存在網站下的第三方 Cookie"
+  },
+  "helpThirdPartyBody": {
+    "message": "頁面從其他網站嵌入的內容（例如影片或登入按鈕）也可以設定 Cookie。Firefox 會為你造訪的每個網站分開保存這些第三方 Cookie，Chrome 也會對提出要求的 Cookie 這麼做。這樣的 Cookie 只會在它所儲存的網站上使用。\n\n規則保留的是它自身網站的 Cookie，而不是其他網站儲存在它之下的 Cookie：第三方 Cookie 只有在它自身的網站和它所儲存的網站都被保留時才會留下。\n\n若要在這種情況下也刪除它們，請展開它們所儲存網站的規則，取消勾選「保留儲存在此網站下的第三方 Cookie」。該網站自身的 Cookie 會留下，其他網站在你造訪它們時設定的 Cookie 也會留下。沒有按網站分開保存的第三方 Cookie 在任何地方都屬於它自身的網站，因此只由該網站的規則決定。\n\n本擴充功能的舊版本以及 Cookie AutoDelete 會忽略此選項：匯入那裡的規則會再次保留這些 Cookie。"
   },
   "helpImportExportTitle": {
     "message": "匯入與匯出"

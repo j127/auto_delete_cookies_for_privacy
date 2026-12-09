@@ -65,6 +65,15 @@ type Expression = Readonly<{
   storeId: string;
   id?: string;
   cookieNames?: string[];
+  /**
+   * Turns off "Keep third-party cookies stored under this site" (#692): a
+   * cookie partitioned under a site this rule matches is cleaned when its
+   * own registrable domain is another site's, even if a rule keeps that
+   * site. Unset or false keeps them as before. Another fork stores the
+   * same option under this name with the same meaning, so exports carry
+   * it both ways; older versions and Cookie AutoDelete ignore it.
+   */
+  firstPartyOnly?: boolean;
 }>;
 
 type Setting = Readonly<{
