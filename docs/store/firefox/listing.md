@@ -24,6 +24,7 @@ HOW IT WORKS
 • Clean the rest of a site's footprint too (on unless you turn it off): IndexedDB, LocalStorage, service workers, and plugin data. (Firefox doesn't let extensions clear a single site's cache, Cache Storage, or file-system storage, so those stay on Firefox; its own "Clear cookies and site data" in the padlock menu removes them.)
 • Keep lists protect the sites you choose: keep a site's data permanently, or only until the browser closes.
 • A keep rule can keep just some of a site's cookies, by name or by pattern (auth_* keeps every cookie whose name starts with auth_).
+• A keep rule can also delete the third-party cookies that embedded content (a video player, a sign-in button) stores under that site, while each site's own cookies stay.
 • Optional sync (off by default) keeps your keep list and cleaning settings the same on every desktop Firefox signed in to your Mozilla account. Container lists stay on each device.
 • Nothing is cleaned automatically until you switch automatic cleaning on — and manual cleaning works even while it is off.
 

@@ -4,7 +4,8 @@
       "version": "1.5.0",
       "notes": [
         "Each keep rule has a new option, \"Keep third-party cookies stored under this site\". Content a site embeds from other sites, such as a video player or a sign-in button, can store cookies under that site, and until now such a cookie stayed whenever both sites were kept. Untick the option on a site's rule to delete those cookies, while each site's own cookies stay. The option is ticked by default, so nothing changes until you untick it. Older versions and Cookie AutoDelete ignore it in an exported list, and keep-list sync pauses on devices that still run an older version while any rule uses it.",
-        "Internal: new end-to-end tests for the option in Firefox and Chrome."
+        "Fixed: changing an option on a keep rule no longer collapses that rule's options row on the settings page.",
+        "Internal: new end-to-end tests for the option in Firefox and Chrome, and Firefox no longer logs an \"Invalid tab ID\" error when a tab closes while its toolbar button is being updated."
       ]
     },
     {
