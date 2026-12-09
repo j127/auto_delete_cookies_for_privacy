@@ -99,6 +99,14 @@ const resolveExpressionPayload = (
     cleanSiteData: payload.cleanSiteData
       ? payload.cleanSiteData
       : defaultOptions.cleanSiteData || [],
+    // "Keep third-party cookies stored under this site" (#692) starts from
+    // the list's default options too. Left off the rule while neither
+    // sets it, so rules without the option look exactly as before.
+    ...(payload.firstPartyOnly !== undefined
+      ? { firstPartyOnly: payload.firstPartyOnly }
+      : defaultOptions.firstPartyOnly !== undefined
+        ? { firstPartyOnly: defaultOptions.firstPartyOnly }
+        : {}),
     storeId,
   };
 };

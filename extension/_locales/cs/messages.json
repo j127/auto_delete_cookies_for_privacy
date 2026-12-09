@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Ponechat všechny cookies do restartu"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Ponechat cookies třetích stran uložené pod tímto webem"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Ponechat cookies třetích stran uložené pod tímto webem do restartu"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies, které sem ukládá vložený obsah z jiných webů, například videa nebo tlačítka pro přihlášení. Zrušte zaškrtnutí, aby se mazaly, i když tyto weby ponecháváte."
+  },
   "cookieNameAddLabel": {
     "message": "Přidat název nebo vzor cookie k ponechání"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Uklizeno: $matchedExpression$ na seznamu $listType$ ponechává vlastní cookies webu, ale tahle je uložená pod $mainDomain$, jehož pravidlo neponechává cookies třetích stran",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Maže cookies třetích stran"
+  },
   "removedAllExpressionsText": {
     "message": "Všechny uložené weby byly odstraněny."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Pravidlo ponechává všechny cookies webu, pokud v jeho možnostech nezrušíte zaškrtnutí „Ponechat všechny cookies“. Pak ponechá jen cookies, které zaškrtnete, a ostatní cookies webu se smažou.\n\nSeznam ukazuje názvy, které pravidlo ponechává, a cookies, které web právě nastavil. Chcete-li ponechat cookie, která tam ještě není, nebo skupinu cookies s měnícími se názvy, napište název nebo vzor do pole nad seznamem a zvolte „Přidat“:\n\n• sid — jen cookie s názvem sid\n• auth_* — každá cookie, jejíž název začíná auth_\n• *_session — každá cookie, jejíž název končí _session\n• a\\* — cookie s názvem a* (\\* je skutečná hvězdička)\n\nV názvech záleží na velikosti písmen. Pod každým vzorem seznam ukazuje, které ze současných cookies webu pokrývá.\n\nStarší verze tohoto rozšíření a Cookie AutoDelete čtou vzor jako auth_* jako jeden název cookie. Pravidla se vzory, která tam importujete, pro tyto vzory nic neponechají, takže se tyto cookies smažou."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookies třetích stran uložené pod webem"
+  },
+  "helpThirdPartyBody": {
+    "message": "Obsah, který stránka vkládá z jiného webu, například video nebo tlačítko pro přihlášení, může také nastavovat cookies. Firefox drží tyto cookies třetích stran odděleně pro každý web, který navštívíte, a Chrome dělá totéž u těch, které o to požádají. Taková cookie se používá jen na webu, pod kterým je uložená.\n\nPravidlo ponechává cookies svého vlastního webu, ne ty, které pod ním ukládají jiné weby: cookie třetí strany zůstane jen tehdy, když se ponechává její vlastní web i web, pod kterým je uložená.\n\nChcete-li je mazat i pak, rozbalte pravidlo webu, pod kterým jsou uložené, a zrušte zaškrtnutí „Ponechat cookies třetích stran uložené pod tímto webem“. Vlastní cookies tohoto webu zůstanou, stejně jako cookies, které ostatní weby nastavují, když je navštívíte. Cookies třetích stran, které se nedrží odděleně pro každý web, patří všude svému vlastnímu webu, takže o nich rozhoduje jen pravidlo tohoto webu.\n\nStarší verze tohoto rozšíření a Cookie AutoDelete tuto volbu ignorují: pravidlo, které tam importujete, tyto cookies zase ponechá."
   },
   "helpImportExportTitle": {
     "message": "Import a export"

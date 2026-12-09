@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Conserva tutti i cookie fino al riavvio"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Conserva i cookie di terze parti salvati sotto questo sito"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Conserva i cookie di terze parti salvati sotto questo sito fino al riavvio"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookie che i contenuti di altri siti, come video o pulsanti di accesso, salvano qui quando sono incorporati. Togli la spunta per eliminarli anche se conservi quei siti."
+  },
   "cookieNameAddLabel": {
     "message": "Aggiungi un nome o un pattern di cookie da conservare"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Pulito: $matchedExpression$ nella $listType$ conserva i cookie propri del sito, ma questo è salvato sotto $mainDomain$, la cui regola non conserva i cookie di terze parti",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Cancella i cookie di terze parti"
+  },
   "removedAllExpressionsText": {
     "message": "Tutti i siti salvati sono stati rimossi."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Una regola conserva tutti i cookie di un sito, a meno che tu non tolga la spunta a «Conserva tutti i cookie» nelle sue opzioni. Allora conserva solo i cookie che spunti, e gli altri cookie del sito vengono eliminati.\n\nL'elenco mostra i nomi che la regola conserva e i cookie che il sito ha impostato in questo momento. Per conservare un cookie che non c'è ancora, o una famiglia di cookie dai nomi variabili, scrivi un nome o un pattern nel campo sopra l'elenco e scegli «Aggiungi»:\n\n• sid — solo il cookie chiamato sid\n• auth_* — ogni cookie il cui nome inizia con auth_\n• *_session — ogni cookie il cui nome finisce con _session\n• a\\* — il cookie chiamato a* (\\* è un vero asterisco)\n\nI nomi distinguono maiuscole e minuscole. Sotto ogni pattern, l'elenco mostra quali cookie attuali del sito copre.\n\nLe versioni precedenti di questa estensione, e Cookie AutoDelete, leggono un pattern come auth_* come un unico nome di cookie. Le regole con pattern che importi lì non conservano nulla per quei pattern, quindi quei cookie vengono eliminati."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookie di terze parti salvati sotto un sito"
+  },
+  "helpThirdPartyBody": {
+    "message": "I contenuti che una pagina incorpora da un altro sito, come un video o un pulsante di accesso, possono a loro volta impostare cookie. Firefox tiene separati questi cookie di terze parti per ogni sito che visiti, e Chrome fa lo stesso con quelli che lo richiedono. Un cookie del genere viene usato solo sul sito sotto cui è salvato.\n\nUna regola conserva i cookie del proprio sito, non quelli che altri siti salvano sotto di esso: un cookie di terze parti resta solo finché vengono conservati sia il suo sito sia il sito sotto cui è salvato.\n\nPer eliminarli anche in quel caso, espandi la regola del sito sotto cui sono salvati e togli la spunta a «Conserva i cookie di terze parti salvati sotto questo sito». I cookie propri di quel sito restano, così come quelli che gli altri siti impostano quando li visiti. I cookie di terze parti che non sono tenuti separati per sito appartengono ovunque al proprio sito, quindi decide su di essi solo la regola di quel sito.\n\nLe versioni precedenti di questa estensione, e Cookie AutoDelete, ignorano questa opzione: una regola che importi lì conserva di nuovo quei cookie."
   },
   "helpImportExportTitle": {
     "message": "Importazione ed esportazione"

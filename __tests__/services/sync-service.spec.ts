@@ -31,6 +31,7 @@ import {
   itemBytes,
   serializeSnapshot,
   splitIntoChunks,
+  SYNC_FORMAT_VERSION,
   SYNC_STATUS_KEY,
   type CompactRule,
   type SyncSnapshot,
@@ -95,7 +96,8 @@ const writeAsOtherDevice = async (
   const text = serializeSnapshot(snapshot);
   const chunks = splitIntoChunks(text, 8000, chunkKey);
   const meta: SyncMeta = {
-    v: 1,
+    // The format the snapshot itself is in: 2 once a rule has `f` (#692).
+    v: (JSON.parse(text) as SyncSnapshot).v,
     n: chunks.length,
     sum: checksum(text),
     at,
@@ -547,7 +549,13 @@ describe("changes from another device", () => {
 
   it("stop at a newer format", async () => {
     await sync.set({
-      [SYNC_META_KEY]: { v: 2, n: 1, sum: "x", at: clock + 1, dev: "new" },
+      [SYNC_META_KEY]: {
+        v: SYNC_FORMAT_VERSION + 1,
+        n: 1,
+        sum: "x",
+        at: clock + 1,
+        dev: "new",
+      },
     });
     await notifyChange();
     expect(status()).toEqual({ state: "newerVersion" });
@@ -690,5 +698,103 @@ describe("bookkeeping", () => {
     vi.spyOn(local, "set").mockRejectedValue(new Error("local broken"));
     keep("a.com");
     await expect(SyncService.flush()).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * #692: a rule's firstPartyOnly travels as `f`, in format 2. A snapshot is
+ * written as format 1 while no rule has it, so devices that read only
+ * format 1 keep syncing; once one does, they see a newer format and leave
+ * the snapshot alone instead of writing it back without the option.
+ */
+describe("a rule that drops third-party cookies", () => {
+  const remoteMeta = () => sync.data[SYNC_META_KEY] as SyncMeta;
+  const remoteSnapshot = () => JSON.parse(remoteText()) as SyncSnapshot;
+  const setFirstPartyOnly = (expression: string, firstPartyOnly: boolean) => {
+    const rule = (store.getState().lists.default ?? []).find(
+      (e) => e.expression === expression
+    );
+    if (!rule) throw new Error(`no rule ${expression}`);
+    store.dispatch({
+      payload: { ...rule, firstPartyOnly },
+      type: ReduxConstants.UPDATE_EXPRESSION,
+    });
+  };
+
+  beforeEach(async () => {
+    await SyncService.start();
+  });
+
+  it("is written as format 1 while no rule has the option", async () => {
+    keep("a.com");
+    await enableSync();
+    expect(remoteMeta().v).toBe(1);
+    expect(remoteSnapshot().v).toBe(1);
+  });
+
+  it("switches to format 2 for the option, and back to 1 without it", async () => {
+    keep("a.com");
+    keep("x.com");
+    await enableSync();
+
+    setFirstPartyOnly("x.com", true);
+    await SyncService.flush();
+    expect(remoteMeta().v).toBe(2);
+    expect(remoteSnapshot()).toEqual({
+      v: 2,
+      lists: {
+        default: [
+          { e: "a.com", t: "W" },
+          { e: "x.com", t: "W", f: true },
+        ],
+      },
+      settings: expect.any(Object),
+    });
+
+    setFirstPartyOnly("x.com", false);
+    await SyncService.flush();
+    expect(remoteMeta().v).toBe(1);
+    expect(remoteSnapshot().lists.default).toEqual([
+      { e: "a.com", t: "W" },
+      { e: "x.com", t: "W" },
+    ]);
+  });
+
+  it("takes the option from another device's format-2 snapshot", async () => {
+    keep("old.com");
+    await enableSync();
+    clock += 100;
+    await writeAsOtherDevice(
+      snap([
+        { e: "x.com", t: "W", f: true },
+        { e: "y.com", t: "W" },
+      ]),
+      clock
+    );
+    await notifyChange();
+    const rules = store.getState().lists.default ?? [];
+    expect(rules.find((e) => e.expression === "x.com")?.firstPartyOnly).toBe(
+      true
+    );
+    expect(
+      "firstPartyOnly" in (rules.find((e) => e.expression === "y.com") ?? {})
+    ).toBe(false);
+    expect(status()).toEqual({ state: "ok", at: clock });
+  });
+
+  it("keeps the option it applied through a worker restart", async () => {
+    keep("old.com");
+    await enableSync();
+    clock += 100;
+    await writeAsOtherDevice(snap([{ e: "x.com", t: "W", f: true }]), clock);
+    await notifyChange();
+    clock += 100;
+    await restartWorker();
+    await SyncService.flush();
+    expect(remoteMeta().v).toBe(2);
+    expect(remoteSnapshot().lists.default).toEqual([
+      { e: "x.com", t: "W", f: true },
+    ]);
+    expect(store.getState().lists.default?.[0]?.firstPartyOnly).toBe(true);
   });
 });

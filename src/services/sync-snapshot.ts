@@ -16,11 +16,24 @@
  * (the list key says it), and fields at their defaults left out. The JSON is
  * split into chunks small enough for the per-item quota, and a meta item
  * carries the checksum that tells a reader all chunks have arrived.
+ *
+ * Format 2 (#692) is format 1 plus a rule field, `f`, for a rule that does
+ * not keep third-party cookies stored under its site (firstPartyOnly). A
+ * snapshot is written as format 2 only while some rule has it, and as
+ * format 1 otherwise (snapshotFormat).
  */
 import { ListType, SettingID, SiteDataType } from "@/typings/enums";
 import { initialState } from "@/redux/state";
 
-export const SYNC_FORMAT_VERSION = 1;
+/**
+ * The newest snapshot format this version reads and writes. A version that
+ * only knows format 1 reads a rule's known fields and drops the rest, so it
+ * would sync a rule's firstPartyOnly away: it applies the snapshot without
+ * it, and its next write puts the rule back without it on every device.
+ * Format 2 makes such a version report a newer format and leave the
+ * snapshot alone instead, until it is updated.
+ */
+export const SYNC_FORMAT_VERSION = 2;
 
 /** storage.local: what the settings page shows about sync. */
 export const SYNC_STATUS_KEY = "syncStatus";
@@ -87,6 +100,11 @@ export type CompactRule = {
   a?: boolean;
   /** cleanLocalStorage, the pre-3.4.0 field, only when the rule still has it */
   l?: boolean;
+  /**
+   * firstPartyOnly, only when on (#692): the rule does not keep third-party
+   * cookies stored under its site. Format 2 only.
+   */
+  f?: true;
 };
 
 export type SettingValue = boolean | number | string;
@@ -120,6 +138,7 @@ const compactRule = (rule: Expression): CompactRule => {
   if (typeof rule.cleanLocalStorage === "boolean") {
     compact.l = rule.cleanLocalStorage;
   }
+  if (rule.firstPartyOnly === true) compact.f = true;
   return compact;
 };
 
@@ -130,8 +149,20 @@ const canonicalRule = (rule: CompactRule): CompactRule => {
   if (rule.s !== undefined && rule.s.length > 0) out.s = [...rule.s].sort();
   if (rule.a !== undefined) out.a = rule.a;
   if (rule.l !== undefined) out.l = rule.l;
+  if (rule.f === true) out.f = true;
   return out;
 };
+
+/**
+ * The format a snapshot of these lists is written in: 2 while some rule
+ * turns off keeping third-party cookies (`f`), else 1, which every version
+ * with sync reads. A user who never touches the option keeps syncing with
+ * devices that have not updated yet.
+ */
+export const snapshotFormat = (lists: SyncSnapshot["lists"]): number =>
+  Object.values(lists).some((rules) => rules.some((rule) => rule.f === true))
+    ? 2
+    : 1;
 
 const byExpression = (a: CompactRule, b: CompactRule): number =>
   a.e < b.e ? -1 : a.e > b.e ? 1 : 0;
@@ -161,7 +192,7 @@ export const canonicalSnapshot = (snapshot: SyncSnapshot): SyncSnapshot => {
       settings[name] = snapshot.settings[name];
     }
   }
-  return { v: SYNC_FORMAT_VERSION, lists, settings };
+  return { v: snapshotFormat(lists), lists, settings };
 };
 
 /** The synced part of this device's state. */
@@ -207,6 +238,11 @@ const readRule = (value: unknown): CompactRule | null => {
   if (raw.l !== undefined) {
     if (typeof raw.l !== "boolean") return null;
     rule.l = raw.l;
+  }
+  if (raw.f !== undefined) {
+    if (typeof raw.f !== "boolean") return null;
+    // Only "on" is stored; false is the default and reads as absent.
+    if (raw.f) rule.f = true;
   }
   return rule;
 };
@@ -306,6 +342,7 @@ export const rulesToExpressions = (
     cleanSiteData: rule.s ? (rule.s as SiteDataType[]) : [],
     ...(rule.a !== undefined ? { cleanAllCookies: rule.a } : {}),
     ...(rule.l !== undefined ? { cleanLocalStorage: rule.l } : {}),
+    ...(rule.f === true ? { firstPartyOnly: true } : {}),
   }));
 
 /** The payload of the store action that applies a snapshot in one step. */

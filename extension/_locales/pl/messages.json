@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Zachowaj wszystkie ciasteczka do restartu"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Zachowaj ciasteczka stron trzecich zapisane pod tą witryną"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Zachowaj ciasteczka stron trzecich zapisane pod tą witryną do restartu"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Ciasteczka, które zapisuje tu osadzona treść z innych witryn, np. filmy lub przyciski logowania. Odznacz, aby je usuwać, nawet gdy zachowujesz te witryny."
+  },
   "cookieNameAddLabel": {
     "message": "Dodaj nazwę lub wzorzec ciasteczka do zachowania"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Wyczyszczono: $matchedExpression$ na liście $listType$ zachowuje własne ciasteczka witryny, ale to jest zapisane pod $mainDomain$, której reguła nie zachowuje ciasteczek stron trzecich",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Czyści ciasteczka stron trzecich"
+  },
   "removedAllExpressionsText": {
     "message": "Usunięto wszystkie zapisane strony."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Reguła zachowuje wszystkie ciasteczka witryny, chyba że odznaczysz „Zachowaj wszystkie ciasteczka” w jej opcjach. Wtedy zachowuje tylko zaznaczone ciasteczka, a pozostałe ciasteczka witryny są czyszczone.\n\nLista pokazuje nazwy, które reguła zachowuje, oraz ciasteczka ustawione teraz przez witrynę. Aby zachować ciasteczko, którego jeszcze nie ma, albo rodzinę ciasteczek o zmiennych nazwach, wpisz nazwę lub wzorzec w polu nad listą i wybierz „Dodaj”:\n\n• sid — tylko ciasteczko o nazwie sid\n• auth_* — każde ciasteczko, którego nazwa zaczyna się od auth_\n• *_session — każde ciasteczko, którego nazwa kończy się na _session\n• a\\* — ciasteczko o nazwie a* (\\* to prawdziwa gwiazdka)\n\nW nazwach rozróżniana jest wielkość liter. Pod każdym wzorcem lista pokazuje, które z obecnych ciasteczek witryny obejmuje.\n\nStarsze wersje tego rozszerzenia oraz Cookie AutoDelete odczytują wzorzec taki jak auth_* jako jedną nazwę ciasteczka. Reguły ze wzorcami zaimportowane tam nie zachowują nic dla tych wzorców, więc te ciasteczka są czyszczone."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Ciasteczka stron trzecich zapisane pod witryną"
+  },
+  "helpThirdPartyBody": {
+    "message": "Treść, którą strona osadza z innej witryny, np. film lub przycisk logowania, też może ustawiać ciasteczka. Firefox trzyma te ciasteczka stron trzecich osobno dla każdej odwiedzanej witryny, a Chrome robi to samo z tymi, które o to proszą. Takie ciasteczko jest używane tylko w witrynie, pod którą jest zapisane.\n\nReguła zachowuje ciasteczka własnej witryny, a nie te, które inne witryny zapisują pod nią: ciasteczko strony trzeciej zostaje tylko dopóty, dopóki zachowywane są zarówno jego własna witryna, jak i witryna, pod którą jest zapisane.\n\nAby usuwać je nawet wtedy, rozwiń regułę witryny, pod którą są zapisane, i odznacz „Zachowaj ciasteczka stron trzecich zapisane pod tą witryną”. Własne ciasteczka tej witryny zostają, podobnie jak ciasteczka, które inne witryny ustawiają, gdy je odwiedzasz. Ciasteczka stron trzecich, które nie są trzymane osobno dla każdej witryny, wszędzie należą do własnej witryny, więc decyduje o nich tylko reguła tej witryny.\n\nStarsze wersje tego rozszerzenia oraz Cookie AutoDelete ignorują tę opcję: reguła zaimportowana tam znowu zachowuje te ciasteczka."
   },
   "helpImportExportTitle": {
     "message": "Import i eksport"

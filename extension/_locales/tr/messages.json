@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Tüm çerezleri yeniden başlatmaya dek koru"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Bu sitenin altında saklanan üçüncü taraf çerezleri koru"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Bu sitenin altında saklanan üçüncü taraf çerezleri yeniden başlatmaya dek koru"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Videolar veya oturum açma düğmeleri gibi diğer sitelerden gömülü içeriğin burada sakladığı çerezler. İşareti kaldırırsanız o siteleri korusanız bile silinirler."
+  },
   "cookieNameAddLabel": {
     "message": "Korunacak bir çerez adı veya deseni ekle"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Temizlendi: $listType$ üzerindeki $matchedExpression$ sitenin kendi çerezlerini koruyor ama bu çerez, kuralı üçüncü taraf çerezleri korumayan $mainDomain$ altında saklanıyor",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Üçüncü taraf çerezleri temizler"
+  },
   "removedAllExpressionsText": {
     "message": "Tüm kayıtlı siteler silindi."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Bir kural, seçeneklerinde “Tüm çerezleri koru” işaretini kaldırmadığınız sürece sitenin tüm çerezlerini korur. Kaldırırsanız yalnızca işaretlediğiniz çerezleri korur ve sitenin diğer çerezleri temizlenir.\n\nListe, kuralın koruduğu adları ve sitenin şu anda ayarladığı çerezleri gösterir. Henüz olmayan bir çerezi ya da adları değişen bir çerez grubunu korumak için listenin üstündeki kutuya bir ad veya desen yazıp Ekle seçeneğini seçin:\n\n• sid — yalnızca sid adlı çerez\n• auth_* — adı auth_ ile başlayan her çerez\n• *_session — adı _session ile biten her çerez\n• a\\* — a* adlı çerez (\\* gerçek bir yıldız işaretidir)\n\nAdlarda büyük/küçük harf ayrımı yapılır. Her desenin altında liste, sitenin şu anki çerezlerinden hangilerini kapsadığını gösterir.\n\nBu uzantının eski sürümleri ve Cookie AutoDelete, auth_* gibi bir deseni tek bir çerez adı olarak okur. Oraya içe aktardığınız desenli kurallar bu desenler için hiçbir şey korumaz, bu yüzden o çerezler temizlenir."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Bir sitenin altında saklanan üçüncü taraf çerezler"
+  },
+  "helpThirdPartyBody": {
+    "message": "Bir sayfanın başka bir siteden gömdüğü içerik, örneğin bir video veya oturum açma düğmesi, de çerez ayarlayabilir. Firefox bu üçüncü taraf çerezleri ziyaret ettiğiniz her site için ayrı tutar, Chrome da bunu isteyenler için aynısını yapar. Böyle bir çerez yalnızca altında saklandığı sitede kullanılır.\n\nBir kural kendi sitesinin çerezlerini korur, diğer sitelerin onun altında sakladıklarını değil: üçüncü taraf bir çerez yalnızca hem kendi sitesi hem de altında saklandığı site korunduğu sürece kalır.\n\nBu durumda bile silmek için, altında saklandıkları sitenin kuralını genişletin ve “Bu sitenin altında saklanan üçüncü taraf çerezleri koru” işaretini kaldırın. O sitenin kendi çerezleri kalır, diğer sitelerin onları ziyaret ettiğinizde ayarladığı çerezler de kalır. Site başına ayrı tutulmayan üçüncü taraf çerezler her yerde kendi sitelerine aittir, bu yüzden onlar hakkında yalnızca o sitenin kuralı karar verir.\n\nBu uzantının eski sürümleri ve Cookie AutoDelete bu seçeneği yok sayar: oraya içe aktardığınız bir kural o çerezleri yeniden korur."
   },
   "helpImportExportTitle": {
     "message": "İçe ve dışa aktarma"

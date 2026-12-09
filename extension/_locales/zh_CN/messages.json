@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "保留全部 Cookie 直到重启"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "保留存储在此站点下的第三方 Cookie"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "保留存储在此站点下的第三方 Cookie 直到重启"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "其他站点的嵌入内容（如视频或登录按钮）在这里存储的 Cookie。取消勾选后，即使你保留了那些站点，它们也会被删除。"
+  },
   "cookieNameAddLabel": {
     "message": "添加要保留的 Cookie 名称或匹配模式"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "已清理：$listType$ 中的 $matchedExpression$ 保留该站点自身的 Cookie，但这个 Cookie 存储在 $mainDomain$ 之下，而它的规则不保留第三方 Cookie",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "清除第三方 Cookie"
+  },
   "removedAllExpressionsText": {
     "message": "已删除全部已保存的站点。"
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "规则会保留网站的全部 Cookie,除非你在其选项中取消勾选“保留全部 Cookie”。取消后,它只保留你勾选的 Cookie,网站的其他 Cookie 会被清理。\n\n列表显示规则保留的名称,以及网站当前设置的 Cookie。要保留尚未出现的 Cookie,或名称会变化的一组 Cookie,请在列表上方的输入框中输入名称或匹配模式,然后选择“添加”:\n\n• sid — 只保留名为 sid 的 Cookie\n• auth_* — 名称以 auth_ 开头的所有 Cookie\n• *_session — 名称以 _session 结尾的所有 Cookie\n• a\\* — 名为 a* 的 Cookie(\\* 表示真正的星号)\n\n名称区分大小写。每个匹配模式下方会列出它匹配了网站当前的哪些 Cookie。\n\n本扩展的旧版本以及 Cookie AutoDelete 会把 auth_* 这样的匹配模式当作一个 Cookie 名称。把带匹配模式的规则导入那里后,这些模式不会保留任何 Cookie,相应的 Cookie 会被清理。"
+  },
+  "helpThirdPartyTitle": {
+    "message": "存储在站点下的第三方 Cookie"
+  },
+  "helpThirdPartyBody": {
+    "message": "页面从其他站点嵌入的内容（如视频或登录按钮）也可以设置 Cookie。Firefox 会为你访问的每个站点分开保存这些第三方 Cookie，Chrome 也会对提出要求的 Cookie 这样做。这样的 Cookie 只在它所存储的站点上使用。\n\n规则保留的是它自身站点的 Cookie，而不是其他站点存储在它之下的 Cookie：第三方 Cookie 只有在它自身的站点和它所存储的站点都被保留时才会留下。\n\n要在这种情况下也删除它们，请展开它们所存储站点的规则，取消勾选“保留存储在此站点下的第三方 Cookie”。该站点自身的 Cookie 会留下，其他站点在你访问它们时设置的 Cookie 也会留下。没有按站点分开保存的第三方 Cookie 在任何地方都属于它自身的站点，因此只由该站点的规则决定。\n\n本扩展的旧版本以及 Cookie AutoDelete 会忽略此选项：导入那里的规则会再次保留这些 Cookie。"
   },
   "helpImportExportTitle": {
     "message": "导入与导出"

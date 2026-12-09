@@ -175,6 +175,40 @@ describe("ActivityTable", () => {
     );
   });
 
+  // #692: the embedding site is kept, but its rule drops third-party cookies.
+  it("names the rule, its list and the embedding site for a third-party cookie that site's rule drops", () => {
+    const { container } = renderTable({
+      activityLog: [
+        makeLog({
+          storeIds: {
+            default: [
+              {
+                ...makeCleanReason(
+                  makeCookie("youtube.com", "embedded", {
+                    mainDomain: "x.com",
+                  })
+                ),
+                expression: {
+                  expression: "*.youtube.com",
+                  listType: ListType.GREY,
+                  storeId: "default",
+                },
+                reason: ReasonClean.ThirdPartyNotKept,
+              },
+            ],
+          },
+        }),
+      ],
+    });
+    expect(container.querySelector(".alert.alert-error")?.textContent).toBe(
+      "youtube.com (embedded): reasonCleanThirdPartyNotKept"
+    );
+    expect(global.browser.i18n.getMessage).toHaveBeenCalledWith(
+      "reasonCleanThirdPartyNotKept",
+      ["*.youtube.com", "greyListWordText", "x.com"]
+    );
+  });
+
   it("renders a site-data alert only for entries that still have domains", () => {
     const { container } = renderTable({
       activityLog: [

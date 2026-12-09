@@ -22,12 +22,15 @@ import { isCookieNamePattern } from "@/services/cookie-name-patterns";
  * `cookieNames`; `cleanSiteData` lists the site-data types that get cleaned.
  * Entries of `cookieNames` with `*` are patterns (#539) and are counted
  * apart from the exact names, since one pattern can keep many cookies.
+ * `firstPartyOnly` (#692) clears the third-party cookies stored under the
+ * site, so a rule with it no longer keeps everything.
  */
 export const expressionOptionsSummary = (expression: Expression): string => {
   const keepsAllCookies =
     expression.cleanAllCookies === undefined || expression.cleanAllCookies;
   const clearedTypes = expression.cleanSiteData || [];
-  if (keepsAllCookies && clearedTypes.length === 0) {
+  const clearsThirdParty = expression.firstPartyOnly === true;
+  if (keepsAllCookies && clearedTypes.length === 0 && !clearsThirdParty) {
     return browser.i18n.getMessage("summaryKeepsEverythingText");
   }
   const parts: string[] = [];
@@ -57,6 +60,9 @@ export const expressionOptionsSummary = (expression: Expression): string => {
         clearedTypes.join(", "),
       ])
     );
+  }
+  if (clearsThirdParty) {
+    parts.push(browser.i18n.getMessage("summaryClearsThirdPartyText"));
   }
   return parts.join(" · ");
 };

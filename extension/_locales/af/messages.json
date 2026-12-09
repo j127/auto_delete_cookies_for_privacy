@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Hou alle koekies tot herbegin"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Hou derdeparty-koekies wat onder hierdie werf gestoor is"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Hou derdeparty-koekies wat onder hierdie werf gestoor is tot herbegin"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Koekies wat inhoud van ander werwe, soos video's of aanmeldknoppies, hier stoor terwyl dit ingebed is. Ontmerk om hulle te skrap selfs wanneer jy daardie werwe hou."
+  },
   "cookieNameAddLabel": {
     "message": "Voeg 'n koekienaam of patroon by om te hou"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Skoongemaak: $matchedExpression$ op die $listType$ hou die werf se eie koekies, maar hierdie een word onder $mainDomain$ gestoor, wie se reël nie derdeparty-koekies hou nie",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Vee derdeparty-koekies uit"
+  },
   "removedAllExpressionsText": {
     "message": "Alle gestoorde werwe is verwyder."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "'n Reël hou al 'n werf se koekies, tensy jy “Hou alle koekies” in sy opsies ontmerk. Dan hou dit net die koekies wat jy merk, en die werf se ander koekies word skoongemaak.\n\nDie lys wys die name wat die reël hou en die koekies wat die werf nou gestel het. Om 'n koekie te hou wat nog nie daar is nie, of 'n familie koekies waarvan die name verander, tik 'n naam of patroon in die blokkie bo die lys en kies Voeg by:\n\n• sid — net die koekie met die naam sid\n• auth_* — elke koekie waarvan die naam met auth_ begin\n• *_session — elke koekie waarvan die naam op _session eindig\n• a\\* — die koekie met die naam a* (\\* is 'n regte sterretjie)\n\nName is hooflettersensitief. Onder elke patroon wys die lys watter van die werf se huidige koekies dit dek.\n\nOuer weergawes van hierdie uitbreiding, en Cookie AutoDelete, lees 'n patroon soos auth_* as een koekienaam. Reëls met patrone wat jy daar invoer, hou niks vir daardie patrone nie, so daardie koekies word skoongemaak."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Derdeparty-koekies wat onder 'n werf gestoor is"
+  },
+  "helpThirdPartyBody": {
+    "message": "Inhoud wat 'n bladsy van 'n ander werf inbed, soos 'n video of 'n aanmeldknoppie, kan ook koekies stel. Firefox hou hierdie derdeparty-koekies apart vir elke werf wat jy besoek, en Chrome doen dieselfde vir dié wat daarvoor vra. So 'n koekie word net gebruik op die werf waaronder dit gestoor is.\n\n'n Reël hou sy eie werf se koekies, nie dié wat ander werwe daaronder stoor nie: 'n derdeparty-koekie bly net solank sowel sy eie werf as die werf waaronder dit gestoor is, gehou word.\n\nOm hulle selfs dan te skrap, vou die reël oop van die werf waaronder hulle gestoor is en ontmerk “Hou derdeparty-koekies wat onder hierdie werf gestoor is”. Daardie werf se eie koekies bly, net soos die koekies wat die ander werwe stel wanneer jy hulle besoek. Derdeparty-koekies wat nie per werf apart gehou word nie, behoort oral aan hul eie werf, so net daardie werf se reël besluit oor hulle.\n\nOuer weergawes van hierdie uitbreiding, en Cookie AutoDelete, ignoreer hierdie opsie: 'n reël wat jy daar invoer, hou daardie koekies weer."
   },
   "helpImportExportTitle": {
     "message": "Invoer en uitvoer"

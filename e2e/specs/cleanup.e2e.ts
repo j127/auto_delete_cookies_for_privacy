@@ -378,6 +378,126 @@ describe("row 3: partitioned tracker whose own site is kept", () => {
   }, 180000);
 });
 
+describe("row 3: kept site that does not keep third-party cookies (#692)", () => {
+  // Both sites kept, so #490 and #511 would keep the tracker. Unticking
+  // "Keep third-party cookies stored under this site" on localhost's rule
+  // (firstPartyOnly) cleans the tracker stored under localhost anyway, and
+  // only that one: the tracker stored under 127.0.0.1, whose rule keeps
+  // third-party cookies, stays, and so do both sites' own cookies.
+  const keptRules = async (): Promise<string[]> => {
+    const state = (await probe(session, { kind: "getState" })) as {
+      lists?: Record<string, { expression: string }[]>;
+    };
+    return (state.lists?.default ?? []).map((e) => e.expression);
+  };
+  const fixtureCookies = async (domain: string): Promise<ProbeCookie[]> =>
+    (await cookiesFor({ domain })).filter((c) => c.name.startsWith("e2e_"));
+  const fixtureCookieNames = async (domain: string): Promise<string[]> =>
+    (await fixtureCookies(domain)).map((c) => c.name);
+  const addRule = (payload: Record<string, unknown>) =>
+    probe(session, {
+      kind: "dispatch",
+      action: {
+        type: "ADD_EXPRESSION",
+        payload: { listType: "WHITE", storeId: "default", ...payload },
+      },
+    });
+
+  it("cleans the tracker stored under that site and keeps the rest", async () => {
+    await addRule({ expression: "localhost", firstPartyOnly: true });
+    await addRule({ expression: "127.0.0.1" });
+    const kept = await waitUntil(async () => {
+      const rules = await keptRules();
+      return rules.includes("localhost") && rules.includes("127.0.0.1");
+    }, 10000);
+    expect(kept).toBe(true);
+
+    try {
+      // Each site's own cookies.
+      await whileOpen(`${fixture.primary}/cookies`, async () => {
+        const appeared = await waitUntil(
+          async () => (await fixtureCookieNames("localhost")).length === 2,
+          15000
+        );
+        expect(appeared).toBe(true);
+      });
+      await whileOpen(`${fixture.thirdParty}/cookies`, async () => {
+        const appeared = await waitUntil(
+          async () => (await fixtureCookieNames("127.0.0.1")).length === 2,
+          15000
+        );
+        expect(appeared).toBe(true);
+      });
+      // The control: localhost's cookie as a frame of 127.0.0.1, stored
+      // under 127.0.0.1, whose rule keeps third-party cookies.
+      await whileOpen(`${fixture.thirdParty}/embed`, async () => {
+        const appeared = await waitUntil(
+          async () =>
+            (await fixtureCookieNames("localhost")).includes("e2e_tracker"),
+          15000
+        );
+        expect(appeared).toBe(true);
+      });
+      // 127.0.0.1's cookie as a frame of localhost, stored under localhost.
+      await whileOpen(`${fixture.primary}/embed`, async () => {
+        const appeared = await waitUntil(
+          async () =>
+            (await fixtureCookieNames("127.0.0.1")).includes("e2e_tracker"),
+          15000
+        );
+        expect(appeared).toBe(true);
+      });
+
+      const trackerCleaned = await waitUntil(
+        async () =>
+          !(await fixtureCookieNames("127.0.0.1")).includes("e2e_tracker"),
+        45000
+      );
+      if (!trackerCleaned) {
+        console.log(
+          "row3 third-party-option diagnostics:",
+          JSON.stringify(await probe(session, { kind: "diagnostics" }))
+        );
+      }
+      expect(trackerCleaned).toBe(true);
+      expect((await fixtureCookieNames("127.0.0.1")).sort()).toEqual([
+        "e2e_header",
+        "e2e_js",
+      ]);
+      // The same cleanup kept localhost's own cookies and its tracker
+      // cookie stored under 127.0.0.1.
+      expect((await fixtureCookieNames("localhost")).sort()).toEqual([
+        "e2e_header",
+        "e2e_js",
+        "e2e_tracker",
+      ]);
+      const control = (await fixtureCookies("localhost")).find(
+        (c) => c.name === "e2e_tracker"
+      );
+      expect(control?.partitionKey?.topLevelSite).toContain("127.0.0.1");
+    } finally {
+      await probe(session, {
+        kind: "dispatch",
+        action: { type: "CLEAR_EXPRESSIONS", payload: {} },
+      });
+      await waitUntil(async () => (await keptRules()).length === 0, 10000);
+    }
+
+    // Leave nothing behind for the rows after this one: with the rules gone
+    // the next tab close of each site cleans its cookies, the partitioned
+    // ones stored under it included.
+    await whileOpen(`${fixture.primary}/cookies`, async () => undefined);
+    await whileOpen(`${fixture.thirdParty}/cookies`, async () => undefined);
+    const cleaned = await waitUntil(
+      async () =>
+        (await fixtureCookieNames("localhost")).length === 0 &&
+        (await fixtureCookieNames("127.0.0.1")).length === 0,
+      45000
+    );
+    expect(cleaned).toBe(true);
+  }, 240000);
+});
+
 describe("row 13: site-data (localStorage) cleanup", () => {
   it("clears localStorage for the exact host after tab close", async () => {
     await whileOpen(`${fixture.primary}/storage`, async () => {

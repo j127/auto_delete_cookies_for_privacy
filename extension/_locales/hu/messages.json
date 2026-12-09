@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Minden süti megtartása újraindításig"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Ezen webhely alatt tárolt harmadik féltől származó sütik megtartása"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Ezen webhely alatt tárolt harmadik féltől származó sütik megtartása újraindításig"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Sütik, amelyeket más webhelyek beágyazott tartalma, például videók vagy bejelentkezési gombok, itt tárolnak. Vedd ki a pipát, hogy akkor is törlődjenek, ha azokat a webhelyeket megtartod."
+  },
   "cookieNameAddLabel": {
     "message": "Megtartandó süti nevének vagy mintájának hozzáadása"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Takarítva: a(z) $listType$ listán lévő $matchedExpression$ megtartja a webhely saját sütijeit, ez viszont a(z) $mainDomain$ alatt van tárolva, amelynek szabálya nem tartja meg a harmadik féltől származó sütiket",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Törli a harmadik féltől származó sütiket"
+  },
   "removedAllExpressionsText": {
     "message": "Minden mentett webhely törölve lett."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Egy szabály a webhely összes sütijét megtartja, hacsak ki nem veszed a pipát a(z) „Minden süti megtartása” elől a beállításaiban. Ekkor csak a bepipált sütiket tartja meg, a webhely többi sütije törlődik.\n\nA lista mutatja a szabály által megtartott neveket és a webhely által éppen beállított sütiket. Ha olyan sütit szeretnél megtartani, amely még nincs ott, vagy változó nevű sütik egy csoportját, írj be egy nevet vagy mintát a lista feletti mezőbe, és válaszd a(z) „Hozzáadás” gombot:\n\n• sid — csak a sid nevű süti\n• auth_* — minden süti, amelynek neve auth_ kezdetű\n• *_session — minden süti, amelynek neve _session végű\n• a\\* — az a* nevű süti (a \\* valódi csillag)\n\nA nevekben számít a kis- és nagybetű. Minden minta alatt a lista mutatja, hogy a webhely mely jelenlegi sütijeit fedi le.\n\nA bővítmény régebbi verziói és a Cookie AutoDelete egy olyan mintát, mint az auth_*, egyetlen sütinévként olvasnak. Az oda importált, mintákat tartalmazó szabályok ezekre a mintákra semmit sem tartanak meg, így azok a sütik törlődnek."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Egy webhely alatt tárolt harmadik féltől származó sütik"
+  },
+  "helpThirdPartyBody": {
+    "message": "A tartalom, amelyet egy oldal egy másik webhelyről ágyaz be, például egy videó vagy egy bejelentkezési gomb, szintén beállíthat sütiket. A Firefox ezeket a harmadik féltől származó sütiket minden meglátogatott webhelyhez külön tartja, a Chrome pedig ugyanígy tesz azokkal, amelyek ezt kérik. Egy ilyen sütit csak azon a webhelyen használnak, amely alatt tárolva van.\n\nEgy szabály a saját webhelye sütijeit tartja meg, nem azokat, amelyeket más webhelyek tárolnak alatta: egy harmadik féltől származó süti csak addig marad, amíg a saját webhelye és az a webhely is meg van tartva, amely alatt tárolva van.\n\nHa akkor is törölni szeretnéd őket, nyisd le annak a webhelynek a szabályát, amely alatt tárolva vannak, és vedd ki a pipát az „Ezen webhely alatt tárolt harmadik féltől származó sütik megtartása” elől. A webhely saját sütijei megmaradnak, és azok a sütik is, amelyeket a többi webhely akkor állít be, amikor meglátogatod őket. A harmadik féltől származó sütik, amelyeket nem tartanak külön webhelyenként, mindenhol a saját webhelyükhöz tartoznak, így csak annak a webhelynek a szabálya dönt róluk.\n\nA bővítmény régebbi verziói és a Cookie AutoDelete figyelmen kívül hagyják ezt a beállítást: az oda importált szabály ismét megtartja azokat a sütiket."
   },
   "helpImportExportTitle": {
     "message": "Importálás és exportálás"

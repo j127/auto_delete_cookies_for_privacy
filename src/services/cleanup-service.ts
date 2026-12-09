@@ -114,52 +114,89 @@ export const prepareCookie = (
  * partitioned under its own site (a first-party CHIPS cookie such as
  * Cloudflare's cf_clearance) needs nothing more. At a startup cleanup a
  * Greylist rule keeps nothing, so the embedding site's rule has to be on
- * the Whitelist then.
+ * the Whitelist then. The embedding site's rule can also turn off "Keep
+ * third-party cookies stored under this site" (firstPartyOnly, #692):
+ * then no cookie of another site partitioned under it is kept, whatever
+ * that site's own rule says. `partition` says which of these dropped the
+ * own match, so the cleanup log can tell the two apart.
  */
 export const matchKeepRules = (
   state: State,
   cookieProperties: CookiePropertiesCleanup,
   greyCleanup: boolean
-): { matched?: Expression; ownMatch?: Expression } => {
+): {
+  matched?: Expression;
+  ownMatch?: Expression;
+  partition?: PartitionDrop;
+} => {
   const ownMatch = returnMatchedExpressionObject(
     state,
     cookieProperties.storeId,
     cookieProperties.hostname
   );
   if (!ownMatch) return { matched: undefined, ownMatch };
-  return {
-    matched: isPartitionKept(state, cookieProperties, greyCleanup)
-      ? ownMatch
-      : undefined,
-    ownMatch,
-  };
+  const partition = partitionDrop(state, cookieProperties, greyCleanup);
+  if (partition === undefined) return { matched: ownMatch, ownMatch };
+  return { matched: undefined, ownMatch, partition };
+};
+
+/**
+ * Why the partition a cookie is stored in stops its own site's rule from
+ * keeping it, if it does (see matchKeepRules):
+ * - "notKept": no rule keeps the site it is partitioned under (#511), or
+ *   only a Greylist rule does and this is a startup cleanup;
+ * - "thirdPartyNotKept": the rule that keeps that site has "Keep
+ *   third-party cookies stored under this site" turned off (#692).
+ */
+export type PartitionDrop = "notKept" | "thirdPartyNotKept";
+
+/**
+ * The partition check behind matchKeepRules and isPartitionKept.
+ * Undefined for an unpartitioned cookie and for one partitioned under its
+ * own site (the option turns off third-party cookies only), and for a
+ * cookie partitioned under a site a rule keeps without turning the option
+ * off. At a startup cleanup a Greylist rule for that site keeps nothing,
+ * so that case reads "notKept" whatever its option says.
+ */
+export const partitionDrop = (
+  state: State,
+  cookieProperties: CookiePropertiesCleanup,
+  greyCleanup: boolean
+): PartitionDrop | undefined => {
+  const { storeId, hostname, mainDomain, partitionKey } = cookieProperties;
+  const topLevelSite = partitionKey?.topLevelSite;
+  if (!topLevelSite || extractMainDomain(hostname) === mainDomain) {
+    return undefined;
+  }
+  const embedderMatch = returnMatchedExpressionObject(
+    state,
+    storeId,
+    getHostname(topLevelSite)
+  );
+  if (
+    embedderMatch === undefined ||
+    (greyCleanup && embedderMatch.listType !== ListType.WHITE)
+  ) {
+    return "notKept";
+  }
+  return embedderMatch.firstPartyOnly === true
+    ? "thirdPartyNotKept"
+    : undefined;
 };
 
 /**
  * Whether the partition a cookie is stored in lets its own site's rule keep
  * it (#511): true for an unpartitioned cookie and for one partitioned under
  * its own site, otherwise only while a rule also keeps the site it is
- * partitioned under. See matchKeepRules. The keep-rule editor lists cookie
+ * partitioned under, and that rule keeps third-party cookies stored under
+ * it (#692). See matchKeepRules. The keep-rule editor lists cookie
  * names through this too, so it shows what cleanup can keep.
  */
 export const isPartitionKept = (
   state: State,
   cookieProperties: CookiePropertiesCleanup,
   greyCleanup: boolean
-): boolean => {
-  const { storeId, hostname, mainDomain, partitionKey } = cookieProperties;
-  const topLevelSite = partitionKey?.topLevelSite;
-  if (!topLevelSite || extractMainDomain(hostname) === mainDomain) return true;
-  const embedderMatch = returnMatchedExpressionObject(
-    state,
-    storeId,
-    getHostname(topLevelSite)
-  );
-  return (
-    embedderMatch !== undefined &&
-    (!greyCleanup || embedderMatch.listType === ListType.WHITE)
-  );
-};
+): boolean => partitionDrop(state, cookieProperties, greyCleanup) === undefined;
 
 /** Returns an object representing the cookie with internal flags */
 export const isSafeToClean = (
@@ -209,17 +246,22 @@ export const isSafeToClean = (
   }
 
   // Checks the list for the first available match
-  const { matched: matchedExpression, ownMatch } = matchKeepRules(
-    state,
-    cookieProperties,
-    greyCleanup
-  );
+  const {
+    matched: matchedExpression,
+    ownMatch,
+    partition,
+  } = matchKeepRules(state, cookieProperties, greyCleanup);
   // The cookie's own site is kept, but the site it is partitioned under
-  // is not (matchKeepRules): it goes like a cookie no rule matches.
+  // is not (matchKeepRules): it goes like a cookie no rule matches. The
+  // same goes for a cookie partitioned under a kept site whose rule does
+  // not keep third-party cookies stored under it (#692).
   if (!matchedExpression && ownMatch) {
+    const thirdParty = partition === "thirdPartyNotKept";
     adcpLog(
       {
-        msg: "CleanupService.isSafeToClean:  matched Expression, but the cookie is partitioned under a site no rule keeps.  Safe to Clean.",
+        msg: thirdParty
+          ? "CleanupService.isSafeToClean:  matched Expression, but the cookie is partitioned under a site whose rule does not keep third-party cookies.  Safe to Clean."
+          : "CleanupService.isSafeToClean:  matched Expression, but the cookie is partitioned under a site no rule keeps.  Safe to Clean.",
         x: { partialCookieInfo, ownMatch },
       },
       debug
@@ -230,7 +272,9 @@ export const isSafeToClean = (
       cookie: cookieProperties,
       expression: ownMatch,
       openTabStatus,
-      reason: ReasonClean.PartitionNotKept,
+      reason: thirdParty
+        ? ReasonClean.ThirdPartyNotKept
+        : ReasonClean.PartitionNotKept,
     };
   }
 
@@ -1488,11 +1532,13 @@ export const filterSiteData = (
   // No rule keeps the cookie. A cookie partitioned under a site no rule
   // keeps counts too, whatever its own host's rule says (#511): that rule
   // still protects the host's storage from the wipe, through
-  // isDomainProtectedInAnyStore.
+  // isDomainProtectedInAnyStore. So does a cookie partitioned under a kept
+  // site whose rule does not keep third-party cookies (#692).
   const notInAnyLists =
     obj.reason === ReasonClean.NoMatchedExpression ||
     obj.reason === ReasonClean.StartupNoMatchedExpression ||
-    obj.reason === ReasonClean.PartitionNotKept;
+    obj.reason === ReasonClean.PartitionNotKept ||
+    obj.reason === ReasonClean.ThirdPartyNotKept;
   const isExpiredNotRestart = obj.reason === ReasonClean.ExpiredCookie;
   const isExpiredRestart = obj.reason === ReasonClean.ExpiredCookieRestart;
   const isCADCookieNoExpression =

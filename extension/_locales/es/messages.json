@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Conservar todas las cookies hasta reiniciar"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Conservar las cookies de terceros guardadas bajo este sitio"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Conservar las cookies de terceros guardadas bajo este sitio hasta reiniciar"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies que el contenido de otros sitios, como vídeos o botones de inicio de sesión, guarda aquí mientras está incrustado. Desmarca la casilla para borrarlas aunque conserves esos sitios."
+  },
   "cookieNameAddLabel": {
     "message": "Añadir un nombre o patrón de cookie para conservar"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Limpiado: $matchedExpression$ en la $listType$ conserva las cookies propias del sitio, pero esta está guardada bajo $mainDomain$, cuya regla no conserva cookies de terceros",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Borra las cookies de terceros"
+  },
   "removedAllExpressionsText": {
     "message": "Se eliminaron todos los sitios guardados."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Una regla conserva todas las cookies de un sitio salvo que desmarques «Conservar todas las cookies» en sus opciones. Entonces conserva solo las cookies que marques, y las demás cookies del sitio se limpian.\n\nLa lista muestra los nombres que conserva la regla y las cookies que el sitio ha creado ahora mismo. Para conservar una cookie que aún no está, o una familia de cookies cuyos nombres cambian, escribe un nombre o patrón en el cuadro sobre la lista y elige «Añadir»:\n\n• sid — solo la cookie llamada sid\n• auth_* — toda cookie cuyo nombre empieza por auth_\n• *_session — toda cookie cuyo nombre termina en _session\n• a\\* — la cookie llamada a* (\\* es un asterisco real)\n\nLos nombres distinguen mayúsculas y minúsculas. Debajo de cada patrón, la lista muestra qué cookies actuales del sitio abarca.\n\nLas versiones anteriores de esta extensión, y Cookie AutoDelete, leen un patrón como auth_* como un único nombre de cookie. Las reglas con patrones que importes allí no conservan nada para esos patrones, así que esas cookies se limpian."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookies de terceros guardadas bajo un sitio"
+  },
+  "helpThirdPartyBody": {
+    "message": "El contenido que una página incrusta desde otro sitio, como un vídeo o un botón de inicio de sesión, también puede poner cookies. Firefox mantiene estas cookies de terceros separadas para cada sitio que visitas, y Chrome hace lo mismo con las que lo piden. Una cookie así solo se usa en el sitio bajo el que está guardada.\n\nUna regla conserva las cookies de su propio sitio, no las que otros sitios guardan bajo él: una cookie de terceros solo se queda mientras se conserven tanto su propio sitio como el sitio bajo el que está guardada.\n\nPara borrarlas incluso entonces, despliega la regla del sitio bajo el que están guardadas y desmarca «Conservar las cookies de terceros guardadas bajo este sitio». Las cookies propias de ese sitio se quedan, y también las que ponen los otros sitios cuando los visitas. Las cookies de terceros que no se mantienen separadas por sitio pertenecen a su propio sitio en todas partes, así que solo la regla de ese sitio decide sobre ellas.\n\nLas versiones anteriores de esta extensión, y Cookie AutoDelete, ignoran esta opción: una regla que importes allí vuelve a conservar esas cookies."
   },
   "helpImportExportTitle": {
     "message": "Importar y exportar"

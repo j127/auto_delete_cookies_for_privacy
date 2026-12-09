@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Behold alle informasjonskapsler til omstart"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Behold tredjeparts informasjonskapsler lagret under dette nettstedet"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Behold tredjeparts informasjonskapsler lagret under dette nettstedet til omstart"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Informasjonskapsler som innhold fra andre nettsteder, som videoer eller påloggingsknapper, lagrer her mens det er innebygd. Fjern haken for å slette dem selv når du beholder de nettstedene."
+  },
   "cookieNameAddLabel": {
     "message": "Legg til et navn eller mønster for informasjonskapsler som skal beholdes"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Ryddet: $matchedExpression$ på $listType$ beholder nettstedets egne informasjonskapsler, men denne er lagret under $mainDomain$, og regelen for det beholder ikke tredjeparts informasjonskapsler",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Rydder tredjeparts informasjonskapsler"
+  },
   "removedAllExpressionsText": {
     "message": "Alle lagrede nettsteder ble fjernet."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "En regel beholder alle informasjonskapslene til et nettsted med mindre du fjerner haken for «Behold alle informasjonskapsler» i innstillingene. Da beholder den bare informasjonskapslene du huker av, og nettstedets andre informasjonskapsler ryddes.\n\nListen viser navnene regelen beholder og informasjonskapslene nettstedet har satt akkurat nå. For å beholde en informasjonskapsel som ikke finnes ennå, eller en familie av informasjonskapsler med skiftende navn, skriver du et navn eller mønster i feltet over listen og velger Legg til:\n\n• sid — bare informasjonskapselen som heter sid\n• auth_* — alle informasjonskapsler der navnet starter med auth_\n• *_session — alle informasjonskapsler der navnet slutter med _session\n• a\\* — informasjonskapselen som heter a* (\\* er en ekte stjerne)\n\nNavn skiller mellom store og små bokstaver. Under hvert mønster viser listen hvilke av nettstedets nåværende informasjonskapsler det dekker.\n\nEldre versjoner av denne utvidelsen, og Cookie AutoDelete, leser et mønster som auth_* som ett navn. Regler med mønstre som du importerer der, beholder ingenting for de mønstrene, så de informasjonskapslene ryddes."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Tredjeparts informasjonskapsler lagret under et nettsted"
+  },
+  "helpThirdPartyBody": {
+    "message": "Innhold som en side bygger inn fra et annet nettsted, som en video eller en påloggingsknapp, kan også sette informasjonskapsler. Firefox holder disse tredjeparts informasjonskapslene atskilt for hvert nettsted du besøker, og Chrome gjør det samme med dem som ber om det. En slik informasjonskapsel brukes bare på nettstedet den er lagret under.\n\nEn regel beholder sitt eget nettsteds informasjonskapsler, ikke dem andre nettsteder lagrer under det: en tredjeparts informasjonskapsel blir bare så lenge både dens eget nettsted og nettstedet den er lagret under, beholdes.\n\nFor å slette dem selv da, utvid regelen for nettstedet de er lagret under, og fjern haken for «Behold tredjeparts informasjonskapsler lagret under dette nettstedet». Nettstedets egne informasjonskapsler blir, og det samme gjør informasjonskapslene de andre nettstedene setter når du besøker dem. Tredjeparts informasjonskapsler som ikke holdes atskilt per nettsted, hører til sitt eget nettsted overalt, så bare det nettstedets regel bestemmer over dem.\n\nEldre versjoner av denne utvidelsen, og Cookie AutoDelete, ignorerer denne innstillingen: en regel du importerer der, beholder de informasjonskapslene igjen."
   },
   "helpImportExportTitle": {
     "message": "Import og eksport"

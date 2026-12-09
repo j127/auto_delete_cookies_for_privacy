@@ -413,6 +413,15 @@
   "keepAllCookiesGreyText": {
     "message": "Conservar todas as cookies ata reiniciar"
   },
+  "keepThirdPartyCookiesText": {
+    "message": "Conservar as cookies de terceiros gardadas baixo este sitio"
+  },
+  "keepThirdPartyCookiesGreyText": {
+    "message": "Conservar as cookies de terceiros gardadas baixo este sitio ata reiniciar"
+  },
+  "keepThirdPartyCookiesHint": {
+    "message": "Cookies que o contido doutros sitios, como vídeos ou botóns de inicio de sesión, garda aquí mentres está incrustado. Desmarca a caixa para borralas aínda que conserves eses sitios."
+  },
   "cookieNameAddLabel": {
     "message": "Engadir un nome ou padrón de cookie para conservar"
   },
@@ -810,6 +819,23 @@
       "mainDomain": {
         "content": "$3",
         "example": "lenovo.com"
+      }
+    }
+  },
+  "reasonCleanThirdPartyNotKept": {
+    "message": "Limpado: $matchedExpression$ na $listType$ conserva as cookies propias do sitio, pero esta está gardada baixo $mainDomain$, cuxa regra non conserva cookies de terceiros",
+    "placeholders": {
+      "matchedExpression": {
+        "content": "$1",
+        "example": "*.youtube.com"
+      },
+      "listType": {
+        "content": "$2",
+        "example": "Whitelist"
+      },
+      "mainDomain": {
+        "content": "$3",
+        "example": "x.com"
       }
     }
   },
@@ -1501,6 +1527,9 @@
       }
     }
   },
+  "summaryClearsThirdPartyText": {
+    "message": "Borra as cookies de terceiros"
+  },
   "removedAllExpressionsText": {
     "message": "Elimináronse todos os sitios gardados."
   },
@@ -1617,6 +1646,12 @@
   },
   "helpCookieNamesBody": {
     "message": "Unha regra conserva todas as cookies dun sitio, agás que desmarques «Conservar todas as cookies» nas súas opcións. Entón conserva só as cookies que marques, e as demais cookies do sitio límpanse.\n\nA lista mostra os nomes que conserva a regra e as cookies que o sitio creou agora mesmo. Para conservar unha cookie que aínda non está, ou unha familia de cookies cuxos nomes cambian, escribe un nome ou padrón na caixa sobre a lista e escolle «Engadir»:\n\n• sid — só a cookie chamada sid\n• auth_* — toda cookie cuxo nome comeza por auth_\n• *_session — toda cookie cuxo nome remata en _session\n• a\\* — a cookie chamada a* (\\* é un asterisco real)\n\nOs nomes distinguen maiúsculas e minúsculas. Baixo cada padrón, a lista mostra que cookies actuais do sitio abrangue.\n\nAs versións anteriores desta extensión, e Cookie AutoDelete, len un padrón como auth_* como un único nome de cookie. As regras con padróns que importes alí non conservan nada para eses padróns, así que esas cookies límpanse."
+  },
+  "helpThirdPartyTitle": {
+    "message": "Cookies de terceiros gardadas baixo un sitio"
+  },
+  "helpThirdPartyBody": {
+    "message": "O contido que unha páxina incrusta desde outro sitio, como un vídeo ou un botón de inicio de sesión, tamén pode poñer cookies. Firefox mantén estas cookies de terceiros separadas para cada sitio que visitas, e Chrome fai o mesmo coas que o piden. Unha cookie así só se usa no sitio baixo o que está gardada.\n\nUnha regra conserva as cookies do seu propio sitio, non as que outros sitios gardan baixo el: unha cookie de terceiros só queda mentres se conserven tanto o seu propio sitio coma o sitio baixo o que está gardada.\n\nPara borralas mesmo entón, desprega a regra do sitio baixo o que están gardadas e desmarca «Conservar as cookies de terceiros gardadas baixo este sitio». As cookies propias dese sitio quedan, e tamén as que poñen os outros sitios cando os visitas. As cookies de terceiros que non se manteñen separadas por sitio pertencen ao seu propio sitio en todas partes, así que só a regra dese sitio decide sobre elas.\n\nAs versións anteriores desta extensión, e Cookie AutoDelete, ignoran esta opción: unha regra que importes alí volve conservar esas cookies."
   },
   "helpImportExportTitle": {
     "message": "Importar e exportar"
