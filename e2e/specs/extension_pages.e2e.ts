@@ -162,6 +162,31 @@ describe("row 1: temporary install", () => {
     expect(Object.keys(state.settings ?? {}).length).toBeGreaterThan(0);
   });
 
+  // The install opens the settings page once (runtime.onInstalled), and
+  // launchFirefox probes in that tab rather than opening one of its own,
+  // so no extension page is unloaded while it starts (#703). Before, the
+  // page landed in the probe tab, the anchor tab or a third tab, and was
+  // sometimes navigated away mid-start.
+  it("opens the settings page once on install, in the tab the probe uses", async () => {
+    const { driver, extensionOrigin, probeHandle } = session;
+    const settingsUrl = `${extensionOrigin}/settings/settings.html`;
+    const shown = (await inChrome(
+      session,
+      `const urls = [];
+       for (const win of Services.wm.getEnumerator("navigator:browser")) {
+         for (const tab of win.gBrowser.tabs) {
+           urls.push(tab.linkedBrowser.currentURI.spec);
+         }
+       }
+       return urls;`
+    )) as string[];
+    expect(shown.filter((url) => url === settingsUrl)).toHaveLength(1);
+    // The anchor that keeps the probe tab from being the last window.
+    expect(shown.filter((url) => url !== settingsUrl)).toEqual(["about:blank"]);
+    await driver.switchTo().window(probeHandle);
+    expect(await driver.getCurrentUrl()).toBe(settingsUrl);
+  });
+
   it("mounts the popup and the settings page with no page errors", async () => {
     const errorTitle = await message("errorText");
     const fallbackShown = async (): Promise<boolean> =>

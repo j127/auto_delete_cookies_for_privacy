@@ -283,6 +283,157 @@ const installWithPrivateBrowsing = async (
 };
 
 /**
+ * How long launchFirefox waits for the settings page the extension opens
+ * on install (runtime.onInstalled in src/background.ts). It usually shows
+ * within a second or two of the install.
+ */
+export const INSTALL_OPTIONS_TAB_TIMEOUT_MS = 30000;
+
+/** What waitForInstallOptionsTab drives; injected so the loop is testable. */
+export interface OptionsTabSteps {
+  /** The window handle of every open tab. */
+  handles: () => Promise<string[]>;
+  /** The URL the tab shows, or "" while it cannot be read. */
+  urlOf: (handle: string) => Promise<string>;
+  /**
+   * Whether the tab's document has finished loading, as driver.get()
+   * waits for; false while that cannot be read.
+   */
+  loaded: (handle: string) => Promise<boolean>;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+}
+
+/**
+ * Waits for a tab showing optionsUrl whose document has finished loading,
+ * and returns its handle; throws once timeoutMs elapses without one.
+ *
+ * On install the extension opens its settings page with
+ * runtime.openOptionsPage(). Firefox puts it into the selected tab when
+ * that tab is blank, into a tab already showing the page, or else into a
+ * new tab, and when that happens depends on how long the background's
+ * startup takes. launchFirefox used to set up its own tabs without waiting
+ * for it: it parked the first tab on about:blank and opened the probe tab
+ * from a new blank tab. When the extension's page had just gone into one
+ * of those blank tabs, the harness's next navigation of that tab unloaded
+ * the page while it was still starting, and Firefox logged "Promise
+ * resolved after context unloaded" (initTheme) and "Promise rejected
+ * after context unloaded: Actor 'Conduits' destroyed before query
+ * 'RuntimeMessage' was resolved" (createUIStore) for it, which failed
+ * row 12's extensionScriptErrors check once on CI (#703). Taking the
+ * extension's own tab as the probe tab means no extension page is ever
+ * unloaded at launch.
+ */
+export const waitForInstallOptionsTab = async (
+  steps: OptionsTabSteps,
+  optionsUrl: string,
+  timeoutMs = INSTALL_OPTIONS_TAB_TIMEOUT_MS,
+  intervalMs = 100
+): Promise<string> => {
+  const deadline = steps.now() + timeoutMs;
+  for (;;) {
+    for (const handle of await steps.handles()) {
+      if (
+        (await steps.urlOf(handle)) === optionsUrl &&
+        (await steps.loaded(handle))
+      ) {
+        return handle;
+      }
+    }
+    if (steps.now() > deadline) {
+      throw new Error(
+        `the extension did not open ${optionsUrl} within ${timeoutMs} ms of the install; launchFirefox takes the tab that runtime.onInstalled opens (src/background.ts) as the probe tab (#703)`
+      );
+    }
+    await steps.sleep(intervalMs);
+  }
+};
+
+/**
+ * A tab other than the probe tab, to keep as the anchor (see
+ * openProbeTab), or undefined when the probe tab is the only one.
+ */
+export const anchorHandleFor = (
+  handles: string[],
+  probeHandle: string
+): string | undefined => handles.find((handle) => handle !== probeHandle);
+
+/**
+ * The probe tab after an install with private access, which opened no
+ * settings page in any of the six probe runs for #703: Marionette's
+ * addon.reload() unloads the first background page before its
+ * runtime.onInstalled handler gets that far, and the reloaded one starts
+ * with reason "update", which opens nothing on the same version. The
+ * add-on is reloaded before the install command returns, so no
+ * openOptionsPage() call can still be on its way when this runs. Should
+ * the first background page ever open the page before the reload, what
+ * unloading it leaves comes before the console tap, which
+ * isInstallReloadLeftover() already drops for these sessions.
+ */
+const openProbeTab = async (
+  driver: WebDriver,
+  settingsUrl: string
+): Promise<string> => {
+  // The initial window stays parked on about:blank as an anchor so the
+  // probe tab is never the session's last window (a session whose last
+  // window closed cannot open a new one).
+  await driver.get("about:blank");
+  await driver.switchTo().newWindow("tab");
+  await driver.get(settingsUrl);
+  return driver.getWindowHandle();
+};
+
+/**
+ * The probe tab after an ordinary install: the settings page the extension
+ * opens on install, taken over once it has loaded (see
+ * waitForInstallOptionsTab), with a blank tab beside it as the anchor.
+ * Until the page opens, the first tab is the only one, so switching to it
+ * to read its URL changes nothing that openOptionsPage() looks at.
+ */
+const takeInstallOptionsTab = async (
+  driver: WebDriver,
+  settingsUrl: string
+): Promise<string> => {
+  const probeHandle = await waitForInstallOptionsTab(
+    {
+      handles: () => driver.getAllWindowHandles(),
+      urlOf: async (handle) => {
+        try {
+          await driver.switchTo().window(handle);
+          return await driver.getCurrentUrl();
+        } catch {
+          return "";
+        }
+      },
+      loaded: async (handle) => {
+        try {
+          await driver.switchTo().window(handle);
+          return (
+            (await driver.executeScript("return document.readyState;")) ===
+            "complete"
+          );
+        } catch {
+          return false;
+        }
+      },
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      now: () => Date.now(),
+    },
+    settingsUrl
+  );
+  if (
+    anchorHandleFor(await driver.getAllWindowHandles(), probeHandle) ===
+    undefined
+  ) {
+    // The page went into the first tab, as it does when that tab is still
+    // blank. A new tab opens on about:blank.
+    await driver.switchTo().newWindow("tab");
+  }
+  await driver.switchTo().window(probeHandle);
+  return probeHandle;
+};
+
+/**
  * Launches Firefox with the extension installed and the probe tab open.
  * FIREFOX_BIN overrides the binary (e.g. Firefox ESR for the ESR column).
  */
@@ -322,14 +473,11 @@ export const launchFirefox = async (
     );
   }
   const extensionOrigin = `moz-extension://${uuid}`;
+  const settingsUrl = `${extensionOrigin}/settings/settings.html`;
 
-  // The initial window stays parked on about:blank as an anchor so the
-  // probe tab is never the session's last window (a session whose last
-  // window closed cannot open a new one).
-  await driver.get("about:blank");
-  await driver.switchTo().newWindow("tab");
-  await driver.get(`${extensionOrigin}/settings/settings.html`);
-  const probeHandle = await driver.getWindowHandle();
+  const probeHandle = launchOptions.allowPrivateBrowsing
+    ? await openProbeTab(driver, settingsUrl)
+    : await takeInstallOptionsTab(driver, settingsUrl);
 
   return {
     driver,

@@ -102,7 +102,8 @@ const capture = async (): Promise<Buffer> =>
  * exactly the store size: the toolbars' share of the window differs
  * between builds. The probe tab is brought to the front for it, since the
  * options page the extension opens on install can have taken its place
- * (see sizeViewportTo). The resizes are logged, so a run that had to wait
+ * (see sizeViewportTo; since #703 that page is the probe tab itself, and
+ * this stays as a guard). The resizes are logged, so a run that had to wait
  * shows in the job's log.
  */
 const sizeViewport = async (): Promise<void> => {
