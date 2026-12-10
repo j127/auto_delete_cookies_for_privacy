@@ -263,6 +263,44 @@ describe("SettingService", () => {
       await SettingService.onSettingsChange();
       expect(TestContextMenus.isInit()).toEqual(true);
     });
+
+    // #706: Firefox for Android has no contextMenus API. The menu checkbox
+    // update threw there, which stopped the handler before its toolbar
+    // repaint on every automatic-deleting toggle.
+    describe("without the contextMenus API (Firefox for Android)", () => {
+      let jestContextMenus: typeof browser.contextMenus;
+      beforeEach(() => {
+        jestContextMenus = global.browser.contextMenus;
+        global.browser.contextMenus = undefined as any;
+      });
+      afterEach(() => {
+        global.browser.contextMenus = jestContextMenus;
+      });
+
+      it("should run to the end when automatic deleting is turned on and off", async () => {
+        TestStore.changeSetting(SettingID.ACTIVE_MODE, true);
+        await expect(
+          SettingService.onSettingsChange()
+        ).resolves.toBeUndefined();
+        expect(spyBrowserActions.setGlobalIcon).toHaveBeenCalledWith(true);
+        expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledTimes(1);
+
+        TestStore.changeSetting(SettingID.ACTIVE_MODE, false);
+        await expect(
+          SettingService.onSettingsChange()
+        ).resolves.toBeUndefined();
+        expect(spyBrowserActions.setGlobalIcon).toHaveBeenCalledWith(false);
+        expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledTimes(2);
+      });
+
+      it("should run to the end when the context menu setting is turned off", async () => {
+        TestStore.changeSetting(SettingID.CONTEXT_MENUS, false);
+        await expect(
+          SettingService.onSettingsChange()
+        ).resolves.toBeUndefined();
+        expect(spyBrowserActions.repaintChangedTabs).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   // #644: every dispatch used to repaint every open tab's toolbar, about
