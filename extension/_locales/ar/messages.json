@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "الحذف التلقائي متوقف، لذا لا يُحذف شيء عند مغادرة هذا الموقع."
+  },
   "siteKeptStatusText": {
     "message": "كوكيز هذا الموقع لا تُحذف أبدًا."
   },
@@ -1283,7 +1286,7 @@
     "message": "نظّف الآن"
   },
   "cleanNowTooltipText": {
-    "message": "يحذف كوكيز المواقع التي لا تُبقيها — المواقع المفتوحة في ألسنة أخرى تُتخطى."
+    "message": "يحذف كوكيز المواقع التي لا تُبقيها. المواقع المفتوحة في لسان، ومنها هذا الموقع، تُتخطى."
   },
   "cleanIncludeOpenTabsText": {
     "message": "نظّف الآن، بما فيها الألسنة المفتوحة"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "حُذف $COOKIES$ من $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "حُذف $COOKIES$ من $SITES$. تُخطي $HOST$ لأنه مفتوح في هذا اللسان.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "لم يُحذف شيء. تُخطي $HOST$ لأنه مفتوح في هذا اللسان.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "لا شيء لحذفه. المواقع التي تُبقيها والمواقع المفتوحة في ألسنة تُتخطى."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "لا شيء لحذفه. لم يبقَ إلا المواقع التي تُبقيها."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "حُذف $COOKIES$ من $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "zero:# كوكيز|one:كوكي واحد|two:كوكيان|few:# كوكيز|many:# كوكي|other:# كوكي"
+  },
+  "cleanResultSiteCount": {
+    "message": "zero:# مواقع|one:موقع واحد|two:موقعين|few:# مواقع|many:# موقعًا|other:# موقع"
+  },
+  "pluralFormsLocale": {
+    "message": "ar"
   },
   "keepButtonText": {
     "message": "أبقِ"

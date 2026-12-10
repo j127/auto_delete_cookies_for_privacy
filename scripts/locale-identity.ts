@@ -45,6 +45,7 @@ export const SAME_AS_EN: Readonly<Record<string, readonly string[]>> = {
   cs: ["cookiesText", "importExportText", "popupCookieCountText"],
   da: [
     "cacheText",
+    "cleanResultCookieCount",
     "cookiesText",
     "filterText",
     "menuText",
@@ -85,6 +86,8 @@ export const SAME_AS_EN: Readonly<Record<string, readonly string[]>> = {
   it: ["cacheText", "menuText", "patternColumnText", "themeAutoText"],
   nl: [
     "cacheText",
+    "cleanResultCookieCount",
+    "cleanResultSiteCount",
     "cookiesText",
     "domainExpressionsText",
     "filterText",

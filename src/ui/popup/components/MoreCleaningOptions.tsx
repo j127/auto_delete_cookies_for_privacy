@@ -3,8 +3,7 @@
  * Copyright (c) 2026 j127. Licensed under MIT (see LICENSE).
  */
 import * as React from "react";
-import { useDispatch, useStore } from "react-redux";
-import { cookieCleanupUI } from "@/redux/actions";
+import { useStore } from "react-redux";
 import {
   clearCookiesForThisDomain,
   clearLocalStorageForThisDomain,
@@ -15,6 +14,11 @@ import { animateFlash } from "@/ui/popup/popup-lib";
 
 interface OwnProps {
   hostname: string;
+  /**
+   * Runs "Clean now, including open tabs". The popup sends it to the
+   * background itself, so it can show what was deleted (#700).
+   */
+  onCleanIncludingOpenTabs: () => void;
   tab: browser.tabs.Tab;
 }
 
@@ -25,9 +29,9 @@ interface OwnProps {
  */
 const MoreCleaningOptions: React.FunctionComponent<OwnProps> = ({
   hostname,
+  onCleanIncludingOpenTabs,
   tab,
 }) => {
-  const dispatch = useDispatch<any>();
   // The site-scoped actions need the full state at click time only.
   const store = useStore();
 
@@ -60,12 +64,7 @@ const MoreCleaningOptions: React.FunctionComponent<OwnProps> = ({
         <button
           className="btn justify-start btn-sm"
           onClick={() => {
-            dispatch(
-              cookieCleanupUI({
-                greyCleanup: false,
-                ignoreOpenTabs: true,
-              })
-            );
+            onCleanIncludingOpenTabs();
             flash(true);
           }}
           title={browser.i18n.getMessage("cleanIncludeOpenTabsTooltipText")}

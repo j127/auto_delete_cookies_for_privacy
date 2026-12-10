@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "המחיקה האוטומטית כבויה, ולכן יציאה מהאתר הזה לא מוחקת כלום."
+  },
   "siteKeptStatusText": {
     "message": "העוגיות של האתר הזה לעולם לא נמחקות."
   },
@@ -1283,7 +1286,7 @@
     "message": "ניקוי עכשיו"
   },
   "cleanNowTooltipText": {
-    "message": "מוחק עוגיות מאתרים שלא שמרתם — אתרים שפתוחים בכרטיסיות אחרות מדולגים."
+    "message": "מוחק עוגיות מאתרים שלא שמרתם. אתרים שפתוחים בכרטיסייה, כולל האתר הזה, מדולגים."
   },
   "cleanIncludeOpenTabsText": {
     "message": "ניקוי עכשיו, כולל כרטיסיות פתוחות"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ $SITES$. $HOST$ דולג כי הוא פתוח בכרטיסייה הזו.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "לא נמחק כלום. $HOST$ דולג כי הוא פתוח בכרטיסייה הזו.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "אין מה למחוק. אתרים ששמרתם ואתרים שפתוחים בכרטיסיות מדולגים."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "אין מה למחוק. נשארו רק האתרים ששמרתם."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ מ-$HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:נמחקה עוגייה אחת|two:נמחקו שתי עוגיות|other:נמחקו # עוגיות"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:מאתר אחד|two:משני אתרים|other:מ-# אתרים"
+  },
+  "pluralFormsLocale": {
+    "message": "he"
   },
   "keepButtonText": {
     "message": "שמירה"

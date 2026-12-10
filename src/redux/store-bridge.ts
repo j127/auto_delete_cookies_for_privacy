@@ -33,6 +33,14 @@ export const UPDATE_STATE = "@@STORE_UPDATE_STATE";
  */
 export const BACKGROUND_STARTED = "@@STORE_BACKGROUND_STARTED";
 
+/**
+ * Not part of the redux-webext protocol either (#700). The popup's clean
+ * actions send it instead of a DISPATCH, because they need an answer: the
+ * background runs the cleanup and replies with what it deleted (a
+ * CleanupSummary), which DISPATCH, fire-and-forget, cannot carry.
+ */
+export const CLEAN_NOW = "@@ADCP_CLEAN_NOW";
+
 // Loose on purpose: the mapped creators have their own specific payload
 // types; this map only cares that they are callables keyed by action type.
 export type BackgroundActionsMap = {
@@ -112,3 +120,36 @@ export const announceBackgroundStart = async (): Promise<void> => {
     // No page open to receive it ("Receiving end does not exist").
   }
 };
+
+type CleanupCreator = (
+  options: CleanupProperties,
+  onSummary: (summary: CleanupSummary) => void
+) => any;
+
+/**
+ * Handle a CLEAN_NOW message: dispatch the cleanup and resolve with its
+ * summary as soon as the cookies are gone, or with null when the cleanup
+ * ends without one (it threw). Only the fields a popup may set are passed
+ * on: the cleanup never runs grey cleanup from here.
+ */
+export const runCleanNow = (
+  store: AppStore,
+  cookieCleanup: CleanupCreator,
+  options: Partial<CleanupProperties> | undefined
+): Promise<CleanupSummary | null> =>
+  new Promise((resolve) => {
+    const site = options?.site;
+    const request: CleanupProperties = {
+      greyCleanup: false,
+      ignoreOpenTabs: Boolean(options?.ignoreOpenTabs),
+      ...(site &&
+        typeof site.mainDomain === "string" &&
+        typeof site.storeId === "string" && {
+          site: { mainDomain: site.mainDomain, storeId: site.storeId },
+        }),
+    };
+    Promise.resolve(store.dispatch(cookieCleanup(request, resolve))).then(
+      () => resolve(null),
+      () => resolve(null)
+    );
+  });

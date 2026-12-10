@@ -6,13 +6,15 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { createStore } from "redux";
 import { initialState } from "@/redux/state";
-import { BACKGROUND_STARTED } from "@/redux/store-bridge";
+import { BACKGROUND_STARTED, CLEAN_NOW } from "@/redux/store-bridge";
+import { deleteCookiesForThisDomain } from "@/services/cleanup-service";
 import { ListType, SettingID } from "@/typings/enums";
 import App from "@/ui/popup/App";
 import { collectSiteData } from "@/services/site-data-service";
 
 vi.mock("@/services/cleanup-service", () => ({
   clearCookiesForThisDomain: vi.fn().mockResolvedValue(true),
+  deleteCookiesForThisDomain: vi.fn().mockResolvedValue(4),
   clearLocalStorageForThisDomain: vi.fn().mockResolvedValue(true),
   clearSiteDataForThisDomain: vi.fn().mockResolvedValue(true),
 }));
@@ -507,15 +509,78 @@ describe("popup App", () => {
     });
   });
 
-  it("dispatches a cookie cleanup and flashes the actions block", async () => {
-    const { dispatchSpy, getByText } = await renderApp();
-    fireEvent.click(getByText("cleanNowText"));
-    expect(dispatchSpy).toHaveBeenCalledWith({
-      payload: { greyCleanup: false, ignoreOpenTabs: false },
-      type: "COOKIE_CLEANUP",
+  describe("the Clean now result line (#700)", () => {
+    const cleanNowCalls = () =>
+      (global.browser.runtime.sendMessage as jest.Mock).mock.calls.filter(
+        ([msg]) => msg?.type === CLEAN_NOW
+      );
+    const lineText = () =>
+      document.getElementById("cleanResultText")?.textContent;
+
+    it("asks the background to clean this tab's site and flashes the block", async () => {
+      global.browser.runtime.sendMessage.mockResolvedValue({
+        cookies: 0,
+        sites: 0,
+        siteSkipped: false,
+      });
+      const { getByText } = await renderApp();
+      fireEvent.click(getByText("cleanNowText"));
+      expect(cleanNowCalls()).toEqual([
+        [
+          {
+            options: {
+              greyCleanup: false,
+              ignoreOpenTabs: false,
+              site: { mainDomain: "example.com", storeId: "0" },
+            },
+            type: CLEAN_NOW,
+          },
+        ],
+      ]);
+      const actions = document.getElementById("popupActions") as HTMLElement;
+      expect(actions.classList.contains("successAnimated")).toBe(true);
+      await waitFor(() =>
+        expect(lineText()).toBe("cleanResultNothingToDeleteText")
+      );
     });
-    const actions = document.getElementById("popupActions") as HTMLElement;
-    expect(actions.classList.contains("successAnimated")).toBe(true);
+
+    it("offers to delete the skipped site, then says what that deleted", async () => {
+      global.browser.runtime.sendMessage.mockResolvedValue({
+        cookies: 12,
+        sites: 3,
+        siteSkipped: true,
+      });
+      const { getByText } = await renderApp();
+      fireEvent.click(getByText("cleanNowText"));
+      await waitFor(() =>
+        expect(lineText()).toBe(
+          "cleanResultDeletedSkippedText[12|3|example.com]"
+        )
+      );
+      const button = document.getElementById(
+        "cleanResultDeleteSite"
+      ) as HTMLElement;
+      expect(button.textContent).toBe("deleteSiteCookiesText");
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(lineText()).toBe("cleanResultSiteDeletedText[4|example.com]")
+      );
+      expect(deleteCookiesForThisDomain).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ url: "https://example.com/" })
+      );
+      expect(document.getElementById("cleanResultDeleteSite")).toBeNull();
+    });
+
+    it("shows no line when the background gives no answer", async () => {
+      global.browser.runtime.sendMessage.mockRejectedValue(
+        new Error("Receiving end does not exist")
+      );
+      const { getByText } = await renderApp();
+      fireEvent.click(getByText("cleanNowText"));
+      await waitFor(() => expect(cleanNowCalls()).toHaveLength(1));
+      expect(document.getElementById("cleanResult")?.textContent).toBe("");
+    });
   });
 
   describe("single-cookie delete in the site-data panel (#592)", () => {
@@ -597,11 +662,22 @@ describe("popup App", () => {
       type: "ADD_EXPRESSION",
     });
 
-    fireEvent.click(getByText("cleanIncludeOpenTabsText"));
-    expect(dispatchSpy).toHaveBeenCalledWith({
-      payload: { greyCleanup: false, ignoreOpenTabs: true },
-      type: "COOKIE_CLEANUP",
+    global.browser.runtime.sendMessage.mockResolvedValue({
+      cookies: 0,
+      sites: 0,
+      siteSkipped: false,
     });
+    fireEvent.click(getByText("cleanIncludeOpenTabsText"));
+    // Including open tabs, no site is named: none can be skipped (#700).
+    expect(global.browser.runtime.sendMessage).toHaveBeenCalledWith({
+      options: { greyCleanup: false, ignoreOpenTabs: true, site: undefined },
+      type: CLEAN_NOW,
+    });
+    await waitFor(() =>
+      expect(document.getElementById("cleanResultText")?.textContent).toBe(
+        "cleanResultNothingLeftText"
+      )
+    );
   });
 
   it("names the matched rule in the advanced rule line", async () => {

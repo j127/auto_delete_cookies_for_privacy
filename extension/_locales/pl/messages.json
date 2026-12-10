@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Automatyczne usuwanie jest wyłączone, więc opuszczenie tej strony niczego nie usuwa."
+  },
   "siteKeptStatusText": {
     "message": "Ciasteczka tej strony nigdy nie są usuwane."
   },
@@ -1283,7 +1286,7 @@
     "message": "Wyczyść teraz"
   },
   "cleanNowTooltipText": {
-    "message": "Usuwa ciasteczka stron, których nie zachowujesz — strony otwarte w innych kartach są pomijane."
+    "message": "Usuwa ciasteczka stron, których nie zachowujesz. Strony otwarte w karcie, w tym ta, są pomijane."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Wyczyść teraz, łącznie z otwartymi kartami"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Usunięto $COOKIES$ z $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Usunięto $COOKIES$ z $SITES$. Pominięto $HOST$, bo jest otwarta w tej karcie.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nic nie usunięto. Pominięto $HOST$, bo jest otwarta w tej karcie.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nie ma czego usuwać. Strony zachowywane i strony otwarte w kartach są pomijane."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nie ma czego usuwać. Zostały tylko strony zachowywane."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Usunięto $COOKIES$ z $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# ciasteczko|few:# ciasteczka|many:# ciasteczek|other:# ciasteczka"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# strony|few:# stron|many:# stron|other:# strony"
+  },
+  "pluralFormsLocale": {
+    "message": "pl"
   },
   "keepButtonText": {
     "message": "Zachowaj"

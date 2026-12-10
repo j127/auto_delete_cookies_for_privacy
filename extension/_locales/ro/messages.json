@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Ștergerea automată e oprită, așa că părăsirea acestui site nu șterge nimic."
+  },
   "siteKeptStatusText": {
     "message": "Cookie-urile acestui site nu se șterg niciodată."
   },
@@ -1283,7 +1286,7 @@
     "message": "Curăță acum"
   },
   "cleanNowTooltipText": {
-    "message": "Șterge cookie-urile site-urilor pe care nu le păstrezi — site-urile deschise în alte file sunt sărite."
+    "message": "Șterge cookie-urile site-urilor pe care nu le păstrezi. Site-urile deschise într-o filă, inclusiv acesta, sunt sărite."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Curăță acum, inclusiv filele deschise"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ de pe $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ de pe $SITES$. $HOST$ a fost sărit pentru că e deschis în această filă.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nu s-a șters nimic. $HOST$ a fost sărit pentru că e deschis în această filă.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nimic de șters. Site-urile pe care le păstrezi și cele deschise în file sunt sărite."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nimic de șters. Au rămas doar site-urile pe care le păstrezi."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ de pe $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:S-a șters # cookie|few:S-au șters # cookie-uri|other:S-au șters # de cookie-uri"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|few:# site-uri|other:# de site-uri"
+  },
+  "pluralFormsLocale": {
+    "message": "ro"
   },
   "keepButtonText": {
     "message": "Păstrează"

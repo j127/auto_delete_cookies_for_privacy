@@ -5,12 +5,14 @@
  */
 import {
   BACKGROUND_STARTED,
+  CLEAN_NOW,
   CONNECTION_NAME,
   DISPATCH,
   UPDATE_STATE,
   announceBackgroundStart,
   dispatchBridgeAction,
   handleBridgeConnection,
+  runCleanNow,
 } from "@/redux/store-bridge";
 
 describe("StoreBridge", () => {
@@ -27,6 +29,82 @@ describe("StoreBridge", () => {
       expect(BACKGROUND_STARTED).toBe("@@STORE_BACKGROUND_STARTED");
       expect([CONNECTION_NAME, DISPATCH, UPDATE_STATE]).not.toContain(
         BACKGROUND_STARTED
+      );
+    });
+  });
+
+  describe("runCleanNow() (#700)", () => {
+    const summary: CleanupSummary = { cookies: 4, sites: 1, siteSkipped: true };
+    // A store whose dispatch runs thunks, like redux-thunk.
+    const thunkStore = () =>
+      ({
+        dispatch: vi.fn((action: any) =>
+          typeof action === "function" ? action() : action
+        ),
+      }) as any;
+
+    it("has a message type of its own", () => {
+      expect([
+        BACKGROUND_STARTED,
+        CONNECTION_NAME,
+        DISPATCH,
+        UPDATE_STATE,
+      ]).not.toContain(CLEAN_NOW);
+    });
+
+    it("answers with the summary as soon as the cleanup reports it", async () => {
+      let finish: () => void = () => undefined;
+      const creator = vi.fn(
+        (_options: CleanupProperties, onSummary: (s: CleanupSummary) => void) =>
+          () => {
+            onSummary(summary);
+            // The notifications are still to come.
+            return new Promise<void>((resolve) => {
+              finish = resolve;
+            });
+          }
+      );
+      const answer = runCleanNow(thunkStore(), creator, {
+        greyCleanup: false,
+        ignoreOpenTabs: false,
+        site: { mainDomain: "a.com", storeId: "0" },
+      });
+      await expect(answer).resolves.toEqual(summary);
+      finish();
+      expect(creator).toHaveBeenCalledWith(
+        {
+          greyCleanup: false,
+          ignoreOpenTabs: false,
+          site: { mainDomain: "a.com", storeId: "0" },
+        },
+        expect.any(Function)
+      );
+    });
+
+    it("answers null when the cleanup throws", async () => {
+      const creator = vi.fn(() => async () => {
+        throw new Error("boom");
+      });
+      await expect(
+        runCleanNow(thunkStore(), creator, { ignoreOpenTabs: true })
+      ).resolves.toBeNull();
+    });
+
+    it("never passes grey cleanup or a malformed site on", async () => {
+      const creator = vi.fn(
+        (_options: CleanupProperties, onSummary: (s: CleanupSummary) => void) =>
+          () => {
+            onSummary(summary);
+          }
+      );
+      await runCleanNow(thunkStore(), creator, {
+        greyCleanup: true,
+        ignoreOpenTabs: true,
+        site: { mainDomain: 1 } as any,
+      });
+      expect(creator).toHaveBeenCalledWith(
+        { greyCleanup: false, ignoreOpenTabs: true },
+        expect.any(Function)
       );
     });
   });

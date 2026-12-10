@@ -17,9 +17,14 @@ const matchedExpression: Expression = {
 };
 
 describe("KeepActions", () => {
-  const renderActions = (matched?: Expression, keepStaysSaved?: boolean) => {
+  const renderActions = (
+    matched?: Expression,
+    keepStaysSaved?: boolean,
+    children?: React.ReactNode
+  ) => {
     const store = createStore(() => initialState);
     const dispatchSpy = jest.spyOn(store, "dispatch");
+    const onCleanNow = vi.fn();
     const utils = render(
       <Provider store={store}>
         <KeepActions
@@ -27,11 +32,14 @@ describe("KeepActions", () => {
           keepExpression="*.example.com"
           keepStaysSaved={keepStaysSaved}
           matched={matched}
+          onCleanNow={onCleanNow}
           storeId="default"
-        />
+        >
+          {children}
+        </KeepActions>
       </Provider>
     );
-    return { ...utils, dispatchSpy };
+    return { ...utils, dispatchSpy, onCleanNow };
   };
 
   beforeEach(() => {
@@ -68,15 +76,27 @@ describe("KeepActions", () => {
     });
   });
 
-  it("dispatches the default cleanup and flashes the block from Clean now", () => {
-    const { dispatchSpy, getByText } = renderActions();
+  it("runs Clean now through the popup and flashes the block (#700)", () => {
+    const { dispatchSpy, getByText, onCleanNow } = renderActions();
     fireEvent.click(getByText("cleanNowText"));
-    expect(dispatchSpy).toHaveBeenCalledWith({
-      payload: { greyCleanup: false, ignoreOpenTabs: false },
-      type: "COOKIE_CLEANUP",
-    });
+    expect(onCleanNow).toHaveBeenCalledTimes(1);
+    // The popup asks the background itself, to get the result line.
+    expect(dispatchSpy).not.toHaveBeenCalled();
     const block = document.getElementById("popupActions") as HTMLElement;
     expect(block.classList.contains("successAnimated")).toBe(true);
+  });
+
+  it("names open tabs, this one included, in the Clean now tooltip (#700)", () => {
+    const { getByText } = renderActions();
+    expect(getByText("cleanNowText").getAttribute("title")).toBe(
+      "cleanNowTooltipText"
+    );
+  });
+
+  it("shows the result line under the buttons (#700)", () => {
+    renderActions(undefined, false, <p id="resultLine">line</p>);
+    const block = document.getElementById("popupActions") as HTMLElement;
+    expect(block.lastElementChild?.id).toBe("resultLine");
   });
 
   it("swaps the keep actions for a remove action when a rule matches", () => {

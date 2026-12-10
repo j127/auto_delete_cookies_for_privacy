@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Autoradering är av, så inget raderas när du lämnar den här webbplatsen."
+  },
   "siteKeptStatusText": {
     "message": "Webbplatsens kakor raderas aldrig."
   },
@@ -1283,7 +1286,7 @@
     "message": "Städa nu"
   },
   "cleanNowTooltipText": {
-    "message": "Raderar kakor från webbplatser du inte behåller — webbplatser öppna i andra flikar hoppas över."
+    "message": "Raderar kakor från webbplatser du inte behåller. Webbplatser som är öppna i en flik, även den här, hoppas över."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Städa nu, inklusive öppna flikar"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Raderade $COOKIES$ från $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Raderade $COOKIES$ från $SITES$. $HOST$ hoppades över eftersom den är öppen i den här fliken.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Inget raderades. $HOST$ hoppades över eftersom den är öppen i den här fliken.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Inget att radera. Webbplatser du behåller och webbplatser som är öppna i flikar hoppas över."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Inget att radera. Bara webbplatser du behåller finns kvar."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Raderade $COOKIES$ från $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# kaka|other:# kakor"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# webbplats|other:# webbplatser"
+  },
+  "pluralFormsLocale": {
+    "message": "sv"
   },
   "keepButtonText": {
     "message": "Behåll"

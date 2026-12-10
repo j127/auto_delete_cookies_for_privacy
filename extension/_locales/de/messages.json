@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Auto-Löschen ist aus, daher wird beim Verlassen dieser Website nichts gelöscht."
+  },
   "siteKeptStatusText": {
     "message": "Die Cookies dieser Website werden nie gelöscht."
   },
@@ -1283,7 +1286,7 @@
     "message": "Jetzt bereinigen"
   },
   "cleanNowTooltipText": {
-    "message": "Löscht Cookies von Websites, die du nicht behältst — Websites in anderen offenen Tabs werden übersprungen."
+    "message": "Löscht Cookies von Websites, die du nicht behältst. Websites, die in einem Tab offen sind, auch diese, werden übersprungen."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Jetzt bereinigen, inklusive offener Tabs"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ von $SITES$ gelöscht.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ von $SITES$ gelöscht. $HOST$ wurde übersprungen, weil die Website in diesem Tab offen ist.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nichts gelöscht. $HOST$ wurde übersprungen, weil die Website in diesem Tab offen ist.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nichts zu löschen. Websites, die du behältst, und in Tabs offene Websites werden übersprungen."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nichts zu löschen. Nur Websites, die du behältst, sind übrig."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ von $HOST$ gelöscht.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# Cookie|other:# Cookies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# Website|other:# Websites"
+  },
+  "pluralFormsLocale": {
+    "message": "de"
   },
   "keepButtonText": {
     "message": "Behalten"

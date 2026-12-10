@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "自動削除はオフのため、このサイトを離れても何も削除されません。"
+  },
   "siteKeptStatusText": {
     "message": "このサイトの Cookie は決して削除されません。"
   },
@@ -1283,7 +1286,7 @@
     "message": "今すぐクリーンアップ"
   },
   "cleanNowTooltipText": {
-    "message": "保持していないサイトの Cookie を削除します — 他のタブで開いているサイトはスキップされます。"
+    "message": "保持していないサイトの Cookie を削除します。このサイトを含め、タブで開いているサイトはスキップされます。"
   },
   "cleanIncludeOpenTabsText": {
     "message": "今すぐクリーンアップ（開いているタブも含む）"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$SITES$から $COOKIES$を削除しました。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$SITES$から $COOKIES$を削除しました。$HOST$ はこのタブで開いているためスキップされました。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "何も削除されませんでした。$HOST$ はこのタブで開いているためスキップされました。",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "削除するものはありません。保持しているサイトとタブで開いているサイトはスキップされます。"
+  },
+  "cleanResultNothingLeftText": {
+    "message": "削除するものはありません。保持しているサイトだけが残っています。"
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$HOST$ から $COOKIES$を削除しました。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "other:Cookie # 件"
+  },
+  "cleanResultSiteCount": {
+    "message": "other:# サイト"
+  },
+  "pluralFormsLocale": {
+    "message": "ja"
   },
   "keepButtonText": {
     "message": "保持"

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Outoskrap is af, so niks word geskrap wanneer jy hierdie werf verlaat nie."
+  },
   "siteKeptStatusText": {
     "message": "Hierdie werf se koekies word nooit geskrap nie."
   },
@@ -1283,7 +1286,7 @@
     "message": "Maak nou skoon"
   },
   "cleanNowTooltipText": {
-    "message": "Skrap koekies van werwe wat jy nie hou nie — werwe wat in ander oortjies oop is, word oorgeslaan."
+    "message": "Skrap koekies van werwe wat jy nie hou nie. Werwe wat in 'n oortjie oop is, insluitend hierdie een, word oorgeslaan."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Maak nou skoon, insluitend oop oortjies"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ van $SITES$ geskrap.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ van $SITES$ geskrap. $HOST$ is oorgeslaan omdat dit in hierdie oortjie oop is.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Niks geskrap nie. $HOST$ is oorgeslaan omdat dit in hierdie oortjie oop is.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Niks om te skrap nie. Werwe wat jy hou en werwe wat in oortjies oop is, word oorgeslaan."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Niks om te skrap nie. Net werwe wat jy hou, bly oor."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ van $HOST$ geskrap.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# koekie|other:# koekies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# werf|other:# werwe"
+  },
+  "pluralFormsLocale": {
+    "message": "af"
   },
   "keepButtonText": {
     "message": "Hou"

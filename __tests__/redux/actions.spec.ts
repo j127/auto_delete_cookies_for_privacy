@@ -702,6 +702,55 @@ describe("Actions", () => {
       expect(spyLib.showNotification).not.toHaveBeenCalled();
     });
 
+    describe("the popup's summary (#700)", () => {
+      it("reports what was deleted before it notifies", async () => {
+        const state = stateWithSettings([
+          { name: SettingID.NOTIFY_AUTO, value: true },
+        ]);
+        spyCleanupService.cleanCookiesOperation.mockResolvedValue({
+          cachedResults: { ...sampleActivityLog, recentlyCleaned: 12 },
+          cleanedSites: 3,
+          setOfDeletedDomainCookies: ["a.com"],
+          siteSkipped: true,
+        });
+        const notifiedBefore: boolean[] = [];
+        const onSummary = vi.fn(() => {
+          notifiedBefore.push(spyLib.showNotification.mock.calls.length > 0);
+        });
+        const { dispatch, getState } = makeThunkArgs(state);
+        const options = {
+          greyCleanup: false,
+          ignoreOpenTabs: false,
+          site: { mainDomain: "a.com", storeId: "0" },
+        };
+        await Actions.cookieCleanup(options, onSummary)(dispatch, getState);
+        expect(spyCleanupService.cleanCookiesOperation).toHaveBeenCalledWith(
+          state,
+          options
+        );
+        expect(onSummary).toHaveBeenCalledTimes(1);
+        expect(onSummary).toHaveBeenCalledWith({
+          cookies: 12,
+          sites: 3,
+          siteSkipped: true,
+        });
+        expect(notifiedBefore).toEqual([false]);
+        expect(spyLib.showNotification).toHaveBeenCalled();
+      });
+
+      it("reports nothing deleted when the cleanup returns nothing", async () => {
+        spyCleanupService.cleanCookiesOperation.mockResolvedValue(undefined);
+        const onSummary = vi.fn();
+        const { dispatch, getState } = makeThunkArgs(stateWithSettings([]));
+        await Actions.cookieCleanup(undefined, onSummary)(dispatch, getState);
+        expect(onSummary).toHaveBeenCalledWith({
+          cookies: 0,
+          sites: 0,
+          siteSkipped: false,
+        });
+      });
+    });
+
     it("should log activity without incrementing when only site data was cleaned", async () => {
       const state = stateWithSettings([
         { name: SettingID.NOTIFY_AUTO, value: false },

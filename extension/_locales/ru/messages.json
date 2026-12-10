@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Автоудаление выключено, поэтому уход с этого сайта ничего не удаляет."
+  },
   "siteKeptStatusText": {
     "message": "Куки этого сайта никогда не удаляются."
   },
@@ -1283,7 +1286,7 @@
     "message": "Очистить сейчас"
   },
   "cleanNowTooltipText": {
-    "message": "Удаляет куки сайтов, которые вы не храните — сайты в других открытых вкладках пропускаются."
+    "message": "Удаляет куки сайтов, которые вы не храните. Сайты, открытые во вкладке, включая этот, пропускаются."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Очистить сейчас, включая открытые вкладки"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ с $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ с $SITES$. $HOST$ пропущен, потому что открыт в этой вкладке.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Ничего не удалено. $HOST$ пропущен, потому что открыт в этой вкладке.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Удалять нечего. Хранимые сайты и сайты, открытые во вкладках, пропускаются."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Удалять нечего. Остались только хранимые сайты."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ с $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Удалён # файл куки|few:Удалено # файла куки|many:Удалено # файлов куки|other:Удалено # файла куки"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# сайта|few:# сайтов|many:# сайтов|other:# сайта"
+  },
+  "pluralFormsLocale": {
+    "message": "ru"
   },
   "keepButtonText": {
     "message": "Хранить"

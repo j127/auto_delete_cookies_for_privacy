@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Hapus otomatis mati, jadi meninggalkan situs ini tidak menghapus apa pun."
+  },
   "siteKeptStatusText": {
     "message": "Cookie situs ini tidak pernah dihapus."
   },
@@ -1283,7 +1286,7 @@
     "message": "Bersihkan sekarang"
   },
   "cleanNowTooltipText": {
-    "message": "Menghapus cookie dari situs yang tidak Anda simpan — situs yang terbuka di tab lain dilewati."
+    "message": "Menghapus cookie dari situs yang tidak Anda simpan. Situs yang terbuka di tab, termasuk situs ini, dilewati."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Bersihkan sekarang, termasuk tab terbuka"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Menghapus $COOKIES$ dari $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Menghapus $COOKIES$ dari $SITES$. $HOST$ dilewati karena terbuka di tab ini.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Tidak ada yang dihapus. $HOST$ dilewati karena terbuka di tab ini.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Tidak ada yang perlu dihapus. Situs yang Anda simpan dan situs yang terbuka di tab dilewati."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Tidak ada yang perlu dihapus. Hanya situs yang Anda simpan yang tersisa."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Menghapus $COOKIES$ dari $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "other:# cookie"
+  },
+  "cleanResultSiteCount": {
+    "message": "other:# situs"
+  },
+  "pluralFormsLocale": {
+    "message": "id"
   },
   "keepButtonText": {
     "message": "Simpan"

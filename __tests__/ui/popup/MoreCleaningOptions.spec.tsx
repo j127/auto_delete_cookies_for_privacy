@@ -34,12 +34,17 @@ describe("MoreCleaningOptions", () => {
   const renderOptions = (tab: browser.tabs.Tab = tabFixture) => {
     const store = createStore(() => initialState);
     const dispatchSpy = jest.spyOn(store, "dispatch");
+    const onCleanIncludingOpenTabs = vi.fn();
     const utils = render(
       <Provider store={store}>
-        <MoreCleaningOptions hostname="example.com" tab={tab} />
+        <MoreCleaningOptions
+          hostname="example.com"
+          onCleanIncludingOpenTabs={onCleanIncludingOpenTabs}
+          tab={tab}
+        />
       </Provider>
     );
-    return { ...utils, dispatchSpy };
+    return { ...utils, dispatchSpy, onCleanIncludingOpenTabs };
   };
 
   beforeEach(() => {
@@ -57,13 +62,12 @@ describe("MoreCleaningOptions", () => {
     expect(getByText("deleteSiteDataText")).toBeTruthy();
   });
 
-  it("cleans including open tabs through the store", () => {
-    const { dispatchSpy, getByText } = renderOptions();
+  it("cleans including open tabs through the popup (#700)", () => {
+    const { dispatchSpy, getByText, onCleanIncludingOpenTabs } =
+      renderOptions();
     fireEvent.click(getByText("cleanIncludeOpenTabsText"));
-    expect(dispatchSpy).toHaveBeenCalledWith({
-      payload: { greyCleanup: false, ignoreOpenTabs: true },
-      type: "COOKIE_CLEANUP",
-    });
+    expect(onCleanIncludingOpenTabs).toHaveBeenCalledTimes(1);
+    expect(dispatchSpy).not.toHaveBeenCalled();
   });
 
   it("deletes the site's cookies through the cleanup service", async () => {

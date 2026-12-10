@@ -368,11 +368,17 @@ export const cookieCleanupUI = (
 // Cookie Cleanup operation that is to be called from the React UI
 export const cookieCleanup =
   (
-    options: CleanupProperties = { greyCleanup: false, ignoreOpenTabs: false }
+    options: CleanupProperties = { greyCleanup: false, ignoreOpenTabs: false },
+    // Called once the cookies are gone, before the notifications, so the
+    // popup's result line need not wait for them (#700).
+    onSummary?: (summary: CleanupSummary) => void
   ) =>
   async (dispatch: AppDispatch, getState: GetState): Promise<void> => {
     const cleanupDoneObject = await cleanCookiesOperation(getState(), options);
-    if (!cleanupDoneObject) return;
+    if (!cleanupDoneObject) {
+      onSummary?.({ cookies: 0, sites: 0, siteSkipped: false });
+      return;
+    }
     const { setOfDeletedDomainCookies, cachedResults } = cleanupDoneObject;
     const { browsingDataCleanup, recentlyCleaned, siteDataCleaned } =
       cachedResults as ActivityLog;
@@ -391,6 +397,12 @@ export const cookieCleanup =
     ) {
       dispatch(addActivity(cachedResults));
     }
+
+    onSummary?.({
+      cookies: recentlyCleaned,
+      sites: (cleanupDoneObject.cleanedSites as number | undefined) ?? 0,
+      siteSkipped: Boolean(cleanupDoneObject.siteSkipped),
+    });
 
     // Show notifications after cleanup
     if (getSetting(getState(), SettingID.NOTIFY_AUTO)) {

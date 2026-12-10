@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Az automatikus törlés ki van kapcsolva, így a webhely elhagyásakor semmi sem törlődik."
+  },
   "siteKeptStatusText": {
     "message": "Ennek a webhelynek a sütijei sosem törlődnek."
   },
@@ -1283,7 +1286,7 @@
     "message": "Takarítás most"
   },
   "cleanNowTooltipText": {
-    "message": "Törli azon webhelyek sütijeit, amelyeket nem tartasz meg — a más lapokon nyitott webhelyek kimaradnak."
+    "message": "Törli azon webhelyek sütijeit, amelyeket nem tartasz meg. A lapon nyitott webhelyek, köztük ez is, kimaradnak."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Takarítás most, a nyitott lapokkal együtt"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Törölve: $COOKIES$ $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Törölve: $COOKIES$ $SITES$. A(z) $HOST$ kimaradt, mert meg van nyitva ezen a lapon.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Semmi sem törlődött. A(z) $HOST$ kimaradt, mert meg van nyitva ezen a lapon.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nincs mit törölni. A megtartott és a lapokon nyitott webhelyek kimaradnak."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nincs mit törölni. Csak a megtartott webhelyek maradtak."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Törölve: $COOKIES$ innen: $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# süti|other:# süti"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# webhelyről|other:# webhelyről"
+  },
+  "pluralFormsLocale": {
+    "message": "hu"
   },
   "keepButtonText": {
     "message": "Megtartás"

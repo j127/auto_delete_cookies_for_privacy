@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Tự động xóa đang tắt, nên rời trang này sẽ không xóa gì."
+  },
   "siteKeptStatusText": {
     "message": "Cookie của trang này không bao giờ bị xóa."
   },
@@ -1283,7 +1286,7 @@
     "message": "Dọn ngay"
   },
   "cleanNowTooltipText": {
-    "message": "Xóa cookie của các trang bạn không giữ — trang đang mở ở thẻ khác được bỏ qua."
+    "message": "Xóa cookie của các trang bạn không giữ. Các trang đang mở trong một thẻ, kể cả trang này, được bỏ qua."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Dọn ngay, kể cả thẻ đang mở"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Đã xóa $COOKIES$ từ $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Đã xóa $COOKIES$ từ $SITES$. Đã bỏ qua $HOST$ vì trang đang mở trong thẻ này.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Không có gì bị xóa. Đã bỏ qua $HOST$ vì trang đang mở trong thẻ này.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Không có gì để xóa. Các trang bạn giữ và các trang đang mở trong thẻ được bỏ qua."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Không có gì để xóa. Chỉ còn lại các trang bạn giữ."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Đã xóa $COOKIES$ từ $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "other:# cookie"
+  },
+  "cleanResultSiteCount": {
+    "message": "other:# trang"
+  },
+  "pluralFormsLocale": {
+    "message": "vi"
   },
   "keepButtonText": {
     "message": "Giữ lại"

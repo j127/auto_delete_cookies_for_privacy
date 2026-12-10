@@ -18,9 +18,11 @@ import ContextualIdentityEvents from "@/services/contextual-identity-events";
 import PrivateWindowEvents from "@/services/private-window-events";
 import { browserCapabilities } from "@/services/browser-capabilities";
 import { keepTargetFor } from "@/services/keep-target";
+import { deleteCookiesForThisDomain } from "@/services/cleanup-service";
 import {
   ADCPCOOKIENAME,
   effectiveListKey,
+  extractMainDomain,
   getAllCookiesForDomain,
   getHostname,
   getMatchedExpressions,
@@ -34,6 +36,7 @@ import {
 } from "@/services/pause-service";
 import { ListType, SettingID } from "@/typings/enums";
 import AdvancedControls from "./components/AdvancedControls";
+import CleanResultLine from "./components/CleanResultLine";
 import KeepActions from "./components/KeepActions";
 import MoreCleaningOptions from "./components/MoreCleaningOptions";
 import HostPermissionsBanner from "@/ui/common-components/HostPermissionsBanner";
@@ -42,7 +45,8 @@ import PopupHero from "./components/PopupHero";
 import ShareMenu from "./components/ShareMenu";
 import SiteCard from "./components/SiteCard";
 import SiteDataPanel from "./components/SiteDataPanel";
-import { popupMinWidth } from "./popup-lib";
+import { requestCleanup, type CleanResult } from "./clean-result";
+import { animateFlash, popupMinWidth } from "./popup-lib";
 
 /**
  * The 05d-design popup: name bar with Share, state hero, site card, keep
@@ -77,6 +81,11 @@ const App: React.FunctionComponent = () => {
   // Bumped on every cookie-count ping; tells the site-data panel to
   // re-collect (every clean sets the marker cookie, so cleans ping too).
   const [dataVersion, setDataVersion] = React.useState(0);
+  // What the last clean action deleted, for the line under the buttons
+  // (#700). Kept until the popup closes or another clean replaces it.
+  const [cleanResult, setCleanResult] = React.useState<CleanResult | null>(
+    null
+  );
 
   const portRef = React.useRef<browser.runtime.Port | null>(null);
 
@@ -243,6 +252,37 @@ const App: React.FunctionComponent = () => {
   const advanced = Boolean(settings[SettingID.POPUP_ADVANCED]?.value);
   const cleanDelay = (settings[SettingID.CLEAN_DELAY].value as number) || 15;
 
+  // Clean now names this tab's site, so the background can say whether it
+  // skipped it only because it is open here (#700).
+  const runCleanup = async (ignoreOpenTabs: boolean) => {
+    const summary = await requestCleanup(
+      ignoreOpenTabs,
+      ignoreOpenTabs
+        ? undefined
+        : {
+            mainDomain: extractMainDomain(hostname),
+            storeId: tabCookieStoreId(tab),
+          }
+    );
+    setCleanResult(
+      summary && {
+        kind: ignoreOpenTabs ? "cleanIncludingOpenTabs" : "cleanNow",
+        summary,
+      }
+    );
+  };
+
+  // The line's "Delete this site's cookies", the same action as the one in
+  // the advanced menu.
+  const deleteSiteCookies = async () => {
+    const cookies = await deleteCookiesForThisDomain(
+      store.getState() as State,
+      tab
+    );
+    animateFlash(document.getElementById("popupActions"), cookies > 0);
+    setCleanResult({ kind: "siteDeleted", cookies });
+  };
+
   return (
     <div className="flex flex-col" id="cadPopup">
       <header className="flex items-center gap-2 border-b border-base-300 px-4 py-2">
@@ -269,6 +309,7 @@ const App: React.FunctionComponent = () => {
         resumeAt={resumeAt}
       />
       <SiteCard
+        activeMode={activeMode}
         cleanDelay={cleanDelay}
         containerName={containerName}
         cookieCount={cookieCount}
@@ -288,9 +329,22 @@ const App: React.FunctionComponent = () => {
         keepExpression={keepExpression}
         keepStaysSaved={keepStaysSaved}
         matched={matched}
+        onCleanNow={() => runCleanup(false)}
         storeId={governingStoreId}
-      />
-      {advanced && <MoreCleaningOptions hostname={hostname} tab={tab} />}
+      >
+        <CleanResultLine
+          hostname={hostname}
+          onDeleteSiteCookies={deleteSiteCookies}
+          result={cleanResult}
+        />
+      </KeepActions>
+      {advanced && (
+        <MoreCleaningOptions
+          hostname={hostname}
+          onCleanIncludingOpenTabs={() => runCleanup(true)}
+          tab={tab}
+        />
+      )}
       <PopupFooter tabIndex={tab.index} />
     </div>
   );

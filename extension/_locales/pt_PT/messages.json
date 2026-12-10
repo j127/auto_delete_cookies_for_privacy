@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "A eliminação automática está desligada, por isso sair deste site não elimina nada."
+  },
   "siteKeptStatusText": {
     "message": "Os cookies deste site nunca são eliminados."
   },
@@ -1283,7 +1286,7 @@
     "message": "Limpar agora"
   },
   "cleanNowTooltipText": {
-    "message": "Elimina cookies de sites que não mantém — sites abertos noutros separadores são ignorados."
+    "message": "Elimina cookies de sites que não mantém. Os sites abertos num separador, incluindo este, são ignorados."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Limpar agora, incluindo separadores abertos"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ de $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ de $SITES$. $HOST$ foi ignorado porque está aberto neste separador.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nada foi eliminado. $HOST$ foi ignorado porque está aberto neste separador.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nada para eliminar. Os sites que mantém e os sites abertos em separadores são ignorados."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nada para eliminar. Só restam os sites que mantém."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ de $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie eliminado|many:# de cookies eliminados|other:# cookies eliminados"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|many:# de sites|other:# sites"
+  },
+  "pluralFormsLocale": {
+    "message": "pt-PT"
   },
   "keepButtonText": {
     "message": "Manter"

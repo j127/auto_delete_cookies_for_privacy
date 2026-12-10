@@ -14,6 +14,35 @@
 interface CleanupProperties {
   greyCleanup: boolean;
   ignoreOpenTabs: boolean;
+  /**
+   * The site the popup's Clean now was clicked on (#700): the cleanup then
+   * reports whether it skipped that site only because it is open.
+   */
+  site?: CleanupSite;
+}
+
+/** A site in one cookie store, as the open-tab check sees it (#700). */
+interface CleanupSite {
+  /** extractMainDomain of the tab's hostname. */
+  mainDomain: string;
+  /** tabCookieStoreId of the tab. */
+  storeId: string;
+}
+
+/**
+ * What one cleanup deleted, for the popup's result line (#700). `cookies`
+ * leaves out the ADCP marker cookie, like the notification; `sites` counts
+ * the main domains anything was removed from, the marker included, since
+ * its removal is what wipes a site's stored data.
+ */
+interface CleanupSummary {
+  cookies: number;
+  sites: number;
+  /**
+   * The requested site had cookies that only its open tab kept: no keep
+   * rule would have saved them.
+   */
+  siteSkipped: boolean;
 }
 
 type ActivityLog = {

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Automaattipoisto on pois päältä, joten sivustolta poistuminen ei poista mitään."
+  },
   "siteKeptStatusText": {
     "message": "Tämän sivuston evästeitä ei koskaan poisteta."
   },
@@ -1283,7 +1286,7 @@
     "message": "Siivoa nyt"
   },
   "cleanNowTooltipText": {
-    "message": "Poistaa evästeet sivustoilta, joita et säilytä — muissa välilehdissä avoimet sivustot ohitetaan."
+    "message": "Poistaa evästeet sivustoilta, joita et säilytä. Välilehdessä avoimet sivustot, myös tämä, ohitetaan."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Siivoa nyt, myös avoimet välilehdet"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Poistettiin $COOKIES$ $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Poistettiin $COOKIES$ $SITES$. $HOST$ ohitettiin, koska se on auki tässä välilehdessä.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Mitään ei poistettu. $HOST$ ohitettiin, koska se on auki tässä välilehdessä.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Ei poistettavaa. Säilyttämäsi sivustot ja välilehdissä avoimet sivustot ohitetaan."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Ei poistettavaa. Jäljellä ovat vain säilyttämäsi sivustot."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Poistettiin $COOKIES$ sivustolta $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# eväste|other:# evästettä"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# sivustolta|other:# sivustolta"
+  },
+  "pluralFormsLocale": {
+    "message": "fi"
   },
   "keepButtonText": {
     "message": "Säilytä"

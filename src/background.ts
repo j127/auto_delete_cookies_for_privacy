@@ -19,12 +19,14 @@ import "./init-globals";
 import { cookieCleanup, validateSettings } from "./redux/actions";
 import createStore, { backgroundActions, type AppStore } from "./redux/store";
 import {
+  CLEAN_NOW,
   CONNECTION_NAME,
   DISPATCH,
   UPDATE_STATE,
   announceBackgroundStart,
   dispatchBridgeAction,
   handleBridgeConnection,
+  runCleanNow,
 } from "./redux/store-bridge";
 import AlarmEvents from "./services/alarm-events";
 import {
@@ -382,6 +384,10 @@ browser.runtime.onMessage.addListener((msg: any) => {
         );
       });
     return undefined;
+  }
+  if (msg && msg.type === CLEAN_NOW) {
+    // The popup waits for this reply to say what was deleted (#700).
+    return ready.then((s) => runCleanNow(s, cookieCleanup, msg.options));
   }
   return undefined;
 });

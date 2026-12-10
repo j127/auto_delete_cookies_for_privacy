@@ -17,6 +17,7 @@ describe("SiteCard", () => {
   it("shows the cleaned badge and the delay line for an unkept site", () => {
     const { getByText } = render(
       <SiteCard
+        activeMode
         cleanDelay={15}
         cookieCount={17}
         hostname="example.com"
@@ -32,6 +33,7 @@ describe("SiteCard", () => {
   it("shows the kept badge and the permanent status line", () => {
     const { getByText } = render(
       <SiteCard
+        activeMode
         cleanDelay={15}
         cookieCount={3}
         hostname="example.com"
@@ -45,6 +47,7 @@ describe("SiteCard", () => {
   it("shows the session status line for a greylist match", () => {
     const { getByText } = render(
       <SiteCard
+        activeMode
         cleanDelay={15}
         cookieCount={3}
         hostname="example.com"
@@ -53,5 +56,37 @@ describe("SiteCard", () => {
     );
     expect(getByText("siteKeptText")).toBeTruthy();
     expect(getByText("siteKeptSessionStatusText")).toBeTruthy();
+  });
+
+  describe("while auto-delete is off (#700)", () => {
+    it("says leaving deletes nothing instead of the cleaned badge and delay", () => {
+      const { getByText, queryByText } = render(
+        <SiteCard
+          activeMode={false}
+          cleanDelay={15}
+          cookieCount={4}
+          hostname="example.com"
+          matchedListType={undefined}
+        />
+      );
+      expect(getByText("siteAutoDeleteOffText")).toBeTruthy();
+      expect(queryByText("siteWillBeCleanedText")).toBeNull();
+      expect(queryByText("siteCleanDelayText[15]")).toBeNull();
+    });
+
+    it("leaves a kept site's badge and status line alone", () => {
+      const { getByText, queryByText } = render(
+        <SiteCard
+          activeMode={false}
+          cleanDelay={15}
+          cookieCount={4}
+          hostname="example.com"
+          matchedListType={ListType.WHITE}
+        />
+      );
+      expect(getByText("siteKeptText")).toBeTruthy();
+      expect(getByText("siteKeptStatusText")).toBeTruthy();
+      expect(queryByText("siteAutoDeleteOffText")).toBeNull();
+    });
   });
 });

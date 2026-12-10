@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Automatické mazání je vypnuto, takže opuštěním tohoto webu se nic nesmaže."
+  },
   "siteKeptStatusText": {
     "message": "Cookies tohoto webu se nikdy nemažou."
   },
@@ -1283,7 +1286,7 @@
     "message": "Uklidit teď"
   },
   "cleanNowTooltipText": {
-    "message": "Smaže cookies webů, které neponecháváte — weby otevřené na jiných kartách se přeskočí."
+    "message": "Smaže cookies webů, které neponecháváte. Weby otevřené na kartě, včetně tohoto, se přeskočí."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Uklidit teď, včetně otevřených karet"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ z $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ z $SITES$. Web $HOST$ byl přeskočen, protože je otevřený na této kartě.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nic nebylo smazáno. Web $HOST$ byl přeskočen, protože je otevřený na této kartě.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Není co mazat. Ponechané weby a weby otevřené na kartách se přeskakují."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Není co mazat. Zbyly jen ponechané weby."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ z webu $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Smazán # soubor cookie|few:Smazány # soubory cookie|many:Smazáno # souboru cookie|other:Smazáno # souborů cookie"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# webu|few:# webů|many:# webu|other:# webů"
+  },
+  "pluralFormsLocale": {
+    "message": "cs"
   },
   "keepButtonText": {
     "message": "Ponechat"
