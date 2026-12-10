@@ -145,6 +145,10 @@ const sameSize = (
  * followed by a wait, up to settleMs, for the viewport to reach the
  * target. Only when that wait runs out is the window measured and resized
  * again, from what is by then a settled window and viewport.
+ *
+ * Since #703, launchFirefox waits for that options page and takes its tab
+ * as the probe tab, so it no longer opens after the run's own. Bringing
+ * the tab to the front and waiting stay as a guard.
  */
 export const sizeViewportTo = async (
   win: SizedWindow,
