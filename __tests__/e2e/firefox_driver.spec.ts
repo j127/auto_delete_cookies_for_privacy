@@ -19,9 +19,14 @@
  * terminateBackground() call left the state "running" on Firefox ESR,
  * because Firefox skips the stop while a background listener call is in
  * flight.
+ *
+ * And guards the probe-tab setup changed for #703: launchFirefox waits for
+ * the settings page the extension opens on install and probes in that tab,
+ * instead of navigating blank tabs that page can go into while it starts.
  */
 
 import {
+  anchorHandleFor,
   asArray,
   buildFirefoxOptions,
   CONTEXT_UNLOADED_MESSAGES,
@@ -31,12 +36,15 @@ import {
   formatScriptError,
   geckodriverDownloadVersion,
   geckodriverStartParams,
+  INSTALL_OPTIONS_TAB_TIMEOUT_MS,
   isInstallReloadLeftover,
+  OptionsTabSteps,
   PINNED_GECKODRIVER_VERSION,
   privateAddonInstallBody,
   SCRIPT_ERROR_STACK_FRAMES,
   StopBackgroundSteps,
   stopBackgroundWith,
+  waitForInstallOptionsTab,
 } from "../../e2e/helpers/firefox_driver";
 
 /**
@@ -410,5 +418,113 @@ describe("asArray", () => {
     expect(asArray<[string, string]>(null).some(([v]) => v === "x")).toBe(
       false
     );
+  });
+});
+
+describe("waitForInstallOptionsTab", () => {
+  const OPTIONS_URL = "moz-extension://uuid/settings/settings.html";
+
+  /**
+   * Fake steps over a scripted series of polls: each poll shows the tabs
+   * listed for it, as [handle, url, loaded], and the last poll repeats.
+   * sleep() advances a fake clock and moves on to the next poll.
+   */
+  const polls = (
+    script: [string, string, boolean][][]
+  ): OptionsTabSteps & { clock: { t: number }; sleeps: number[] } => {
+    const clock = { t: 0 };
+    const sleeps: number[] = [];
+    let poll = 0;
+    const tabs = () => script[Math.min(poll, script.length - 1)];
+    const tab = (handle: string) => tabs().find(([h]) => h === handle);
+    return {
+      clock,
+      sleeps,
+      handles: async () => tabs().map(([handle]) => handle),
+      urlOf: async (handle) => tab(handle)?.[1] ?? "",
+      loaded: async (handle) => tab(handle)?.[2] ?? false,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock.t += ms;
+        poll += 1;
+      },
+      now: () => clock.t,
+    };
+  };
+
+  it("takes the first tab once the page has gone into it and loaded", async () => {
+    const steps = polls([
+      [["first", "about:blank", true]],
+      [["first", OPTIONS_URL, false]],
+      [["first", OPTIONS_URL, true]],
+    ]);
+    expect(await waitForInstallOptionsTab(steps, OPTIONS_URL)).toBe("first");
+    expect(steps.sleeps).toEqual([100, 100]);
+  });
+
+  it("finds the page in a tab of its own", async () => {
+    const steps = polls([
+      [["first", "about:blank", true]],
+      [
+        ["first", "about:blank", true],
+        ["options", OPTIONS_URL, true],
+      ],
+    ]);
+    expect(await waitForInstallOptionsTab(steps, OPTIONS_URL)).toBe("options");
+  });
+
+  it("does not take a tab that has the URL but is still loading", async () => {
+    const steps = polls([[["first", OPTIONS_URL, false]]]);
+    await expect(
+      waitForInstallOptionsTab(steps, OPTIONS_URL, 1000, 250)
+    ).rejects.toThrow(/did not open/);
+  });
+
+  it("ignores the extension's other pages and a URL it cannot read", async () => {
+    const steps = polls([
+      [
+        ["first", "", true],
+        ["popup", "moz-extension://uuid/popup/popup.html", true],
+      ],
+      [
+        ["first", "", true],
+        ["popup", "moz-extension://uuid/popup/popup.html", true],
+        ["options", OPTIONS_URL, true],
+      ],
+    ]);
+    expect(await waitForInstallOptionsTab(steps, OPTIONS_URL)).toBe("options");
+  });
+
+  it("gives up once the timeout elapses, naming the page and the install handler", async () => {
+    const steps = polls([[["first", "about:blank", true]]]);
+    await expect(
+      waitForInstallOptionsTab(steps, OPTIONS_URL, 2000, 500)
+    ).rejects.toThrow(
+      `the extension did not open ${OPTIONS_URL} within 2000 ms of the install`
+    );
+    // Polls at 0, 500, 1000, 1500, 2000 and 2500 ms, the last past the deadline.
+    expect(steps.clock.t).toBe(2500);
+    await expect(
+      waitForInstallOptionsTab(
+        polls([[["first", "about:blank", true]]]),
+        OPTIONS_URL,
+        0
+      )
+    ).rejects.toThrow(/runtime\.onInstalled/);
+  });
+
+  it("waits up to 30 seconds by default", () => {
+    expect(INSTALL_OPTIONS_TAB_TIMEOUT_MS).toBe(30000);
+  });
+});
+
+describe("anchorHandleFor", () => {
+  it("keeps another tab as the anchor", () => {
+    expect(anchorHandleFor(["first", "probe"], "probe")).toBe("first");
+    expect(anchorHandleFor(["probe", "second"], "probe")).toBe("second");
+  });
+
+  it("finds none when the probe tab is the only one", () => {
+    expect(anchorHandleFor(["probe"], "probe")).toBeUndefined();
   });
 });
