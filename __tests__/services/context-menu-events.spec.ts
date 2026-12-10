@@ -170,6 +170,17 @@ describe("ContextMenuEvents", () => {
       expect(global.browser.contextMenus.removeAll).toHaveBeenCalledTimes(1);
       expect(TestContextMenuEvents.getIsInitialized()).toBe(false);
     });
+    it("should do nothing if browser.contextMenus do not exist (#706)", async () => {
+      // Firefox for Android has no contextMenus API.
+      const jestContextMenus = global.browser.contextMenus;
+      global.browser.contextMenus = undefined as any;
+      try {
+        await expect(ContextMenuEvents.menuClear()).resolves.toBeUndefined();
+      } finally {
+        global.browser.contextMenus = jestContextMenus;
+      }
+      expect(global.browser.contextMenus.removeAll).not.toHaveBeenCalled();
+    });
   });
 
   describe("updateMenuItemCheckbox", () => {
@@ -179,6 +190,23 @@ describe("ContextMenuEvents", () => {
         .mockResolvedValue(true as never);
       ContextMenuEvents.updateMenuItemCheckbox("test", true);
       expect(global.browser.contextMenus.update).toHaveBeenCalledTimes(1);
+    });
+    it("should do nothing if browser.contextMenus do not exist (#706)", () => {
+      // Firefox for Android has no contextMenus API; this used to throw
+      // "can't access property "update"" on every automatic-deleting toggle.
+      const jestContextMenus = global.browser.contextMenus;
+      global.browser.contextMenus = undefined as any;
+      try {
+        expect(() =>
+          ContextMenuEvents.updateMenuItemCheckbox(
+            ContextMenuEvents.MenuID.ACTIVE_MODE,
+            true
+          )
+        ).not.toThrow();
+      } finally {
+        global.browser.contextMenus = jestContextMenus;
+      }
+      expect(global.browser.contextMenus.update).not.toHaveBeenCalled();
     });
   });
 

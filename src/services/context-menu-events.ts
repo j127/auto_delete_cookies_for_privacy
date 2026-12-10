@@ -272,6 +272,8 @@ export default class ContextMenuEvents extends StoreUser {
   }
 
   public static async menuClear(): Promise<void> {
+    // Firefox for Android has no contextMenus API (#706).
+    if (!browser.contextMenus) return;
     await browser.contextMenus.removeAll();
     ContextMenuEvents.isInitialized = false;
     adcpLog(
@@ -299,6 +301,10 @@ export default class ContextMenuEvents extends StoreUser {
   }
 
   public static updateMenuItemCheckbox(id: string, checked: boolean): void {
+    // Firefox for Android has no contextMenus API, and the throw used to
+    // stop SettingService's handler for every automatic-deleting toggle
+    // (#706).
+    if (!browser.contextMenus) return;
     browser.contextMenus
       .update(id, {
         checked,
