@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Η αυτόματη διαγραφή είναι ανενεργή, οπότε δεν διαγράφεται τίποτα όταν φεύγετε από αυτόν τον ιστότοπο."
+  },
   "siteKeptStatusText": {
     "message": "Τα cookies αυτού του ιστότοπου δεν διαγράφονται ποτέ."
   },
@@ -1283,7 +1286,7 @@
     "message": "Καθαρισμός τώρα"
   },
   "cleanNowTooltipText": {
-    "message": "Διαγράφει cookies από ιστότοπους που δεν διατηρείτε — οι ιστότοποι ανοιχτοί σε άλλες καρτέλες παραλείπονται."
+    "message": "Διαγράφει cookies από ιστότοπους που δεν διατηρείτε. Οι ιστότοποι ανοιχτοί σε καρτέλα, μαζί και αυτός, παραλείπονται."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Καθαρισμός τώρα, μαζί με τις ανοιχτές καρτέλες"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ από $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ από $SITES$. Ο $HOST$ παραλείφθηκε επειδή είναι ανοιχτός σε αυτήν την καρτέλα.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Δεν διαγράφηκε τίποτα. Ο $HOST$ παραλείφθηκε επειδή είναι ανοιχτός σε αυτήν την καρτέλα.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Τίποτα για διαγραφή. Οι ιστότοποι που διατηρείτε και όσοι είναι ανοιχτοί σε καρτέλες παραλείπονται."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Τίποτα για διαγραφή. Έμειναν μόνο οι ιστότοποι που διατηρείτε."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ από τον $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Διαγράφηκε # cookie|other:Διαγράφηκαν # cookies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# ιστότοπο|other:# ιστότοπους"
+  },
+  "pluralFormsLocale": {
+    "message": "el"
   },
   "keepButtonText": {
     "message": "Διατήρηση"

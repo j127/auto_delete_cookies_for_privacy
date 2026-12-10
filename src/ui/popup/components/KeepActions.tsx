@@ -5,20 +5,23 @@
 import { ListType } from "@/typings/enums";
 import * as React from "react";
 import { useDispatch } from "react-redux";
-import {
-  addExpressionUI,
-  cookieCleanupUI,
-  removeExpressionUI,
-} from "@/redux/actions";
+import { addExpressionUI, removeExpressionUI } from "@/redux/actions";
 import { localFileToRegex } from "@/services/libs";
 import { animateFlash } from "@/ui/popup/popup-lib";
 
 interface OwnProps {
+  /** The result line (#700), shown under the buttons. */
+  children?: React.ReactNode;
   /** The broadest addable expression, e.g. `*.example.com`. */
   keepExpression: string;
   /** The plain domain shown in the caption, e.g. `example.com`. */
   domain: string;
   matched?: Expression;
+  /**
+   * Runs Clean now. The popup sends it to the background itself, so it can
+   * show what was deleted (#700).
+   */
+  onCleanNow: () => void;
   storeId: string;
   /**
    * A private window in a session with no normal window: Firefox never
@@ -39,9 +42,11 @@ interface OwnProps {
  * replaced by a remove-rule action so clicks never stack duplicate rules.
  */
 const KeepActions: React.FunctionComponent<OwnProps> = ({
+  children,
   keepExpression,
   domain,
   matched,
+  onCleanNow,
   storeId,
   keepStaysSaved = false,
 }) => {
@@ -58,12 +63,7 @@ const KeepActions: React.FunctionComponent<OwnProps> = ({
   };
 
   const cleanNow = () => {
-    dispatch(
-      cookieCleanupUI({
-        greyCleanup: false,
-        ignoreOpenTabs: false,
-      })
-    );
+    onCleanNow();
     animateFlash(document.getElementById("popupActions"), true);
   };
 
@@ -120,6 +120,7 @@ const KeepActions: React.FunctionComponent<OwnProps> = ({
           {browser.i18n.getMessage("cleanNowText")}
         </button>
       </div>
+      {children}
     </div>
   );
 };

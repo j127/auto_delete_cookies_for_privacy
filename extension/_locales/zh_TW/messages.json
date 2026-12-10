@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "自動刪除已關閉，因此離開此網站不會刪除任何內容。"
+  },
   "siteKeptStatusText": {
     "message": "此網站的 Cookie 絕不會被刪除。"
   },
@@ -1283,7 +1286,7 @@
     "message": "立即清理"
   },
   "cleanNowTooltipText": {
-    "message": "刪除未保留網站的 Cookie——在其他分頁開啟的網站會被略過。"
+    "message": "刪除未保留網站的 Cookie。在分頁中開啟的網站（包括此網站）會被略過。"
   },
   "cleanIncludeOpenTabsText": {
     "message": "立即清理，包括開啟中的分頁"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "已從 $SITES$刪除 $COOKIES$。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "已從 $SITES$刪除 $COOKIES$。已略過 $HOST$，因為它在此分頁中開啟。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "未刪除任何內容。已略過 $HOST$，因為它在此分頁中開啟。",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "沒有可刪除的內容。保留的網站和在分頁中開啟的網站會被略過。"
+  },
+  "cleanResultNothingLeftText": {
+    "message": "沒有可刪除的內容。只剩下保留的網站。"
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "已從 $HOST$ 刪除 $COOKIES$。",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "other:# 個 Cookie"
+  },
+  "cleanResultSiteCount": {
+    "message": "other:# 個網站"
+  },
+  "pluralFormsLocale": {
+    "message": "zh-TW"
   },
   "keepButtonText": {
     "message": "保留"

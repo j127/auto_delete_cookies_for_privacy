@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Автовидалення вимкнено, тож вихід із цього сайту нічого не видаляє."
+  },
   "siteKeptStatusText": {
     "message": "Куки цього сайту ніколи не видаляються."
   },
@@ -1283,7 +1286,7 @@
     "message": "Очистити зараз"
   },
   "cleanNowTooltipText": {
-    "message": "Видаляє куки сайтів, які ви не зберігаєте — сайти, відкриті в інших вкладках, пропускаються."
+    "message": "Видаляє куки сайтів, які ви не зберігаєте. Сайти, відкриті у вкладці, зокрема цей, пропускаються."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Очистити зараз, разом із відкритими вкладками"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ з $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ з $SITES$. $HOST$ пропущено, бо він відкритий у цій вкладці.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Нічого не видалено. $HOST$ пропущено, бо він відкритий у цій вкладці.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Нічого видаляти. Збережені сайти й сайти, відкриті у вкладках, пропускаються."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Нічого видаляти. Залишилися лише збережені сайти."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ з $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Видалено # файл куки|few:Видалено # файли куки|many:Видалено # файлів куки|other:Видалено # файлу куки"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# сайту|few:# сайтів|many:# сайтів|other:# сайту"
+  },
+  "pluralFormsLocale": {
+    "message": "uk"
   },
   "keepButtonText": {
     "message": "Зберігати"

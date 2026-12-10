@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Автоизтриването е изключено, така че напускането на този сайт не изтрива нищо."
+  },
   "siteKeptStatusText": {
     "message": "Бисквитките на този сайт никога не се изтриват."
   },
@@ -1283,7 +1286,7 @@
     "message": "Почисти сега"
   },
   "cleanNowTooltipText": {
-    "message": "Изтрива бисквитките на сайтовете, които не запазвате — сайтовете, отворени в други раздели, се пропускат."
+    "message": "Изтрива бисквитките на сайтовете, които не запазвате. Сайтовете, отворени в раздел, включително този, се пропускат."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Почисти сега, включително отворените раздели"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ от $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ от $SITES$. $HOST$ е пропуснат, защото е отворен в този раздел.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Нищо не е изтрито. $HOST$ е пропуснат, защото е отворен в този раздел.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Няма какво да се изтрие. Запазените сайтове и сайтовете, отворени в раздели, се пропускат."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Няма какво да се изтрие. Останаха само запазените сайтове."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ от $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Изтрита е # бисквитка|other:Изтрити са # бисквитки"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# сайт|other:# сайта"
+  },
+  "pluralFormsLocale": {
+    "message": "bg"
   },
   "keepButtonText": {
     "message": "Запази"

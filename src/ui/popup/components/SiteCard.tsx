@@ -6,6 +6,8 @@ import { ListType } from "@/typings/enums";
 import * as React from "react";
 
 interface OwnProps {
+  /** Whether auto-delete is on (#700): off, leaving the site deletes nothing. */
+  activeMode: boolean;
   cleanDelay: number;
   /** Firefox container name for the active tab, when it lives in one. */
   containerName?: string;
@@ -19,6 +21,7 @@ interface OwnProps {
  * cookie count, and the plain-language mechanism line.
  */
 const SiteCard: React.FunctionComponent<OwnProps> = ({
+  activeMode,
   cleanDelay,
   containerName,
   cookieCount,
@@ -26,9 +29,12 @@ const SiteCard: React.FunctionComponent<OwnProps> = ({
   matchedListType,
 }) => {
   const kept = Boolean(matchedListType);
-  let status = browser.i18n.getMessage("siteCleanDelayText", [
-    String(cleanDelay),
-  ]);
+  // While auto-delete is off nothing deletes the site's cookies on leaving,
+  // so the card no longer says it "will be cleaned" (#700).
+  const notCleaned = !kept && !activeMode;
+  let status = notCleaned
+    ? browser.i18n.getMessage("siteAutoDeleteOffText")
+    : browser.i18n.getMessage("siteCleanDelayText", [String(cleanDelay)]);
   if (matchedListType === ListType.WHITE) {
     status = browser.i18n.getMessage("siteKeptStatusText");
   } else if (matchedListType === ListType.GREY) {
@@ -46,13 +52,15 @@ const SiteCard: React.FunctionComponent<OwnProps> = ({
             {containerName}
           </span>
         )}
-        <span
-          className={`badge badge-sm ${kept ? "badge-success" : "badge-warning"}`}
-        >
-          {browser.i18n.getMessage(
-            kept ? "siteKeptText" : "siteWillBeCleanedText"
-          )}
-        </span>
+        {!notCleaned && (
+          <span
+            className={`badge badge-sm ${kept ? "badge-success" : "badge-warning"}`}
+          >
+            {browser.i18n.getMessage(
+              kept ? "siteKeptText" : "siteWillBeCleanedText"
+            )}
+          </span>
+        )}
         <span className="text-end text-sm whitespace-nowrap text-base-content/70">
           {browser.i18n.getMessage("popupCookieCountText")}:&nbsp;
           <span className="font-bold text-base-content" id="siteCookieCount">
@@ -60,7 +68,9 @@ const SiteCard: React.FunctionComponent<OwnProps> = ({
           </span>
         </span>
       </div>
-      <div className="mt-1 text-sm text-base-content/70">{status}</div>
+      <div className="mt-1 text-sm text-base-content/70" id="siteStatus">
+        {status}
+      </div>
     </div>
   );
 };

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Аутоматско брисање је искључено, па напуштање овог сајта ништа не брише."
+  },
   "siteKeptStatusText": {
     "message": "Колачићи овог сајта се никад не бришу."
   },
@@ -1283,7 +1286,7 @@
     "message": "Очисти сада"
   },
   "cleanNowTooltipText": {
-    "message": "Брише колачиће сајтова које не задржавате — сајтови отворени у другим картицама се прескачу."
+    "message": "Брише колачиће сајтова које не задржавате. Сајтови отворени у картици, укључујући овај, се прескачу."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Очисти сада, укључујући отворене картице"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ са $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ са $SITES$. $HOST$ је прескочен јер је отворен у овој картици.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Ништа није обрисано. $HOST$ је прескочен јер је отворен у овој картици.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Нема шта да се брише. Задржани сајтови и сајтови отворени у картицама се прескачу."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Нема шта да се брише. Остали су само задржани сајтови."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ са $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Обрисан је # колачић|few:Обрисана су # колачића|other:Обрисано је # колачића"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# сајта|few:# сајта|other:# сајтова"
+  },
+  "pluralFormsLocale": {
+    "message": "sr"
   },
   "keepButtonText": {
     "message": "Задржи"

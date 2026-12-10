@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Autosletning er slået fra, så intet slettes, når du forlader webstedet."
+  },
   "siteKeptStatusText": {
     "message": "Webstedets cookies slettes aldrig."
   },
@@ -1283,7 +1286,7 @@
     "message": "Ryd nu"
   },
   "cleanNowTooltipText": {
-    "message": "Sletter cookies fra websteder, du ikke beholder — websteder åbne i andre faner springes over."
+    "message": "Sletter cookies fra websteder, du ikke beholder. Websteder, der er åbne i en fane, også dette, springes over."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Ryd nu, inklusive åbne faner"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Slettede $COOKIES$ fra $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Slettede $COOKIES$ fra $SITES$. $HOST$ blev sprunget over, fordi det er åbent i denne fane.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Intet slettet. $HOST$ blev sprunget over, fordi det er åbent i denne fane.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Intet at slette. Websteder, du beholder, og websteder, der er åbne i faner, springes over."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Intet at slette. Kun websteder, du beholder, er tilbage."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Slettede $COOKIES$ fra $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie|other:# cookies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# websted|other:# websteder"
+  },
+  "pluralFormsLocale": {
+    "message": "da"
   },
   "keepButtonText": {
     "message": "Behold"

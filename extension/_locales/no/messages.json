@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Autosletting er av, så ingenting slettes når du forlater dette nettstedet."
+  },
   "siteKeptStatusText": {
     "message": "Nettstedets informasjonskapsler slettes aldri."
   },
@@ -1283,7 +1286,7 @@
     "message": "Rydd nå"
   },
   "cleanNowTooltipText": {
-    "message": "Sletter informasjonskapsler fra nettsteder du ikke beholder — nettsteder åpne i andre faner hoppes over."
+    "message": "Sletter informasjonskapsler fra nettsteder du ikke beholder. Nettsteder som er åpne i en fane, også dette, hoppes over."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Rydd nå, inkludert åpne faner"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Slettet $COOKIES$ fra $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Slettet $COOKIES$ fra $SITES$. $HOST$ ble hoppet over fordi det er åpent i denne fanen.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Ingenting ble slettet. $HOST$ ble hoppet over fordi det er åpent i denne fanen.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Ingenting å slette. Nettsteder du beholder og nettsteder som er åpne i faner, hoppes over."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Ingenting å slette. Bare nettsteder du beholder, er igjen."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Slettet $COOKIES$ fra $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# informasjonskapsel|other:# informasjonskapsler"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# nettsted|other:# nettsteder"
+  },
+  "pluralFormsLocale": {
+    "message": "nb"
   },
   "keepButtonText": {
     "message": "Behold"

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "A exclusão automática está desligada, então sair deste site não exclui nada."
+  },
   "siteKeptStatusText": {
     "message": "Os cookies deste site nunca são excluídos."
   },
@@ -1283,7 +1286,7 @@
     "message": "Limpar agora"
   },
   "cleanNowTooltipText": {
-    "message": "Exclui cookies de sites que você não mantém — sites abertos em outras abas são pulados."
+    "message": "Exclui cookies de sites que você não mantém. Sites abertos em uma aba, incluindo este, são pulados."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Limpar agora, incluindo abas abertas"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ de $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ de $SITES$. $HOST$ foi pulado porque está aberto nesta aba.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nada foi excluído. $HOST$ foi pulado porque está aberto nesta aba.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nada para excluir. Sites que você mantém e sites abertos em abas são pulados."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nada para excluir. Só restam os sites que você mantém."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ de $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie excluído|many:# de cookies excluídos|other:# cookies excluídos"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|many:# de sites|other:# sites"
+  },
+  "pluralFormsLocale": {
+    "message": "pt-BR"
   },
   "keepButtonText": {
     "message": "Manter"

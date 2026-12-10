@@ -1509,6 +1509,10 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Auto-delete is off, so leaving this site deletes nothing.",
+    "description": "Popup site status line while auto-delete is off and no keep rule matches (#700)"
+  },
   "siteKeptStatusText": {
     "message": "This site's cookies are never deleted.",
     "description": "Popup site status line when a permanent keep rule matches"
@@ -1548,7 +1552,7 @@
     "description": "Popup clean action label"
   },
   "cleanNowTooltipText": {
-    "message": "Deletes cookies from sites you haven't kept — sites open in other tabs are skipped.",
+    "message": "Deletes cookies from sites you haven't kept. Sites open in a tab, including this one, are skipped.",
     "description": "Tooltip for the Clean now action"
   },
   "cleanIncludeOpenTabsText": {
@@ -1586,6 +1590,82 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "Deleted $COOKIES$ from $SITES$.",
+    "description": "Popup result line after Clean now (#700). COOKIES is cleanResultCookieCount, SITES is cleanResultSiteCount",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "Deleted $COOKIES$ from $SITES$. $HOST$ was skipped because it's open in this tab.",
+    "description": "Popup result line after Clean now when the site in the current tab was skipped because it is open (#700)",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Nothing deleted. $HOST$ was skipped because it's open in this tab.",
+    "description": "Popup result line after Clean now deleted nothing and skipped the site in the current tab because it is open (#700)",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Nothing to delete. Sites you keep and sites open in tabs are skipped.",
+    "description": "Popup result line after Clean now deleted nothing and the current site is kept (#700)"
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Nothing to delete. Only sites you keep are left.",
+    "description": "Popup result line after Clean now, including open tabs, deleted nothing (#700)"
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "Deleted $COOKIES$ from $HOST$.",
+    "description": "Popup result line after the line's Delete this site's cookies button (#700). COOKIES is cleanResultCookieCount",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie|other:# cookies",
+    "description": "Plural forms of the cookie count in cleanResultDeletedText and cleanResultSiteDeletedText (#700). Pairs of category:text split by |, where # is the number. The categories are Intl.PluralRules' for pluralFormsLocale (zero, one, two, few, many, other), and other is required. Where the verb (\"Deleted\") must agree with the number, put it here instead of in those two messages."
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|other:# sites",
+    "description": "Plural forms of the site count after \"from\" in cleanResultDeletedText (#700). Same format as cleanResultCookieCount; use the case \"from\" takes, and put the preposition here if it changes with the number."
+  },
+  "pluralFormsLocale": {
+    "message": "en",
+    "description": "Not shown: the BCP 47 tag of this file's language (en, pt-BR, …), which picks the plural forms of cleanResultCookieCount and cleanResultSiteCount (#700)"
   },
   "keepButtonText": {
     "message": "Keep",

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Otomatik silme kapalı, bu yüzden bu siteden ayrılmak hiçbir şeyi silmez."
+  },
   "siteKeptStatusText": {
     "message": "Bu sitenin çerezleri asla silinmez."
   },
@@ -1283,7 +1286,7 @@
     "message": "Şimdi temizle"
   },
   "cleanNowTooltipText": {
-    "message": "Korumadığınız sitelerin çerezlerini siler — başka sekmelerde açık siteler atlanır."
+    "message": "Korumadığınız sitelerin çerezlerini siler. Bu site dahil, bir sekmede açık olan siteler atlanır."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Şimdi temizle, açık sekmeler dâhil"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$SITES$ $COOKIES$ silindi.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$SITES$ $COOKIES$ silindi. $HOST$ bu sekmede açık olduğu için atlandı.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Hiçbir şey silinmedi. $HOST$ bu sekmede açık olduğu için atlandı.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Silinecek bir şey yok. Koruduğunuz siteler ve sekmelerde açık siteler atlanır."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Silinecek bir şey yok. Yalnızca koruduğunuz siteler kaldı."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$HOST$ sitesinden $COOKIES$ silindi.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# çerez|other:# çerez"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# siteden|other:# siteden"
+  },
+  "pluralFormsLocale": {
+    "message": "tr"
   },
   "keepButtonText": {
     "message": "Koru"

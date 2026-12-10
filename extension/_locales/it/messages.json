@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "La cancellazione automatica è disattivata, quindi lasciare questo sito non cancella nulla."
+  },
   "siteKeptStatusText": {
     "message": "I cookie di questo sito non vengono mai cancellati."
   },
@@ -1283,7 +1286,7 @@
     "message": "Pulisci ora"
   },
   "cleanNowTooltipText": {
-    "message": "Cancella i cookie dei siti che non conservi — i siti aperti in altre schede vengono saltati."
+    "message": "Cancella i cookie dei siti che non conservi. I siti aperti in una scheda, compreso questo, vengono saltati."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Pulisci ora, incluse le schede aperte"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ da $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ da $SITES$. $HOST$ è stato saltato perché è aperto in questa scheda.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Non è stato cancellato nulla. $HOST$ è stato saltato perché è aperto in questa scheda.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Niente da cancellare. I siti che conservi e quelli aperti nelle schede vengono saltati."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Niente da cancellare. Restano solo i siti che conservi."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ da $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie cancellato|many:# di cookie cancellati|other:# cookie cancellati"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# sito|many:# di siti|other:# siti"
+  },
+  "pluralFormsLocale": {
+    "message": "it"
   },
   "keepButtonText": {
     "message": "Conserva"

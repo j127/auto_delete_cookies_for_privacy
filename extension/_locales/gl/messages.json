@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "O borrado automático está desactivado, así que saír deste sitio non borra nada."
+  },
   "siteKeptStatusText": {
     "message": "As cookies deste sitio nunca se borran."
   },
@@ -1283,7 +1286,7 @@
     "message": "Limpar agora"
   },
   "cleanNowTooltipText": {
-    "message": "Borra as cookies dos sitios que non conservas — os sitios abertos noutras lapelas omítense."
+    "message": "Borra as cookies dos sitios que non conservas. Os sitios abertos nunha lapela, incluído este, omítense."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Limpar agora, incluídas as lapelas abertas"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ de $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ de $SITES$. Omitiuse $HOST$ porque está aberto nesta lapela.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Non se borrou nada. Omitiuse $HOST$ porque está aberto nesta lapela.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Non hai nada que borrar. Omítense os sitios que conservas e os abertos en lapelas."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Non hai nada que borrar. Só quedan os sitios que conservas."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ de $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:Borrouse # cookie|other:Borráronse # cookies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# sitio|other:# sitios"
+  },
+  "pluralFormsLocale": {
+    "message": "gl"
   },
   "keepButtonText": {
     "message": "Conservar"

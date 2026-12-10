@@ -663,7 +663,16 @@ export const cleanCookies = async (
 export const clearCookiesForThisDomain = async (
   state: State,
   tab: browser.tabs.Tab
-): Promise<boolean> => {
+): Promise<boolean> => (await deleteCookiesForThisDomain(state, tab)) > 0;
+
+/**
+ * Deletes the tab's site's cookies and returns how many are really gone,
+ * which the popup's result line names (#700).
+ */
+export const deleteCookiesForThisDomain = async (
+  state: State,
+  tab: browser.tabs.Tab
+): Promise<number> => {
   const hostname = getHostname(tab.url);
   // The tab's own store: an incognito Chrome tab's is "1", not the
   // regular store cookies.getAll defaults to (#474).
@@ -739,7 +748,7 @@ export const clearCookiesForThisDomain = async (
       getSetting(state, SettingID.NOTIFY_MANUAL) as boolean
     );
 
-    return cookieDeletedCount > 0;
+    return cookieDeletedCount;
   }
 
   showNotification(
@@ -753,7 +762,7 @@ export const clearCookiesForThisDomain = async (
     getSetting(state, SettingID.NOTIFY_MANUAL) as boolean
   );
 
-  return cookies.length > 0;
+  return 0;
 };
 
 /**
@@ -1641,6 +1650,34 @@ export const returnContainersOfOpenTabDomains = async (
   return CarriedOpenTabs.protect(openTabsArray);
 };
 
+/**
+ * Whether one store's judged cookies show that a cleanup skipped `site`
+ * only because it is open (#700): some cookie of the site was kept for its
+ * open tab (that check runs first in isSafeToClean), and judging it again
+ * as if no tab were open would delete it. A cookie a keep rule saves, and
+ * the ADCP marker cookie, do not count: the popup then has nothing to
+ * offer to delete.
+ */
+export const siteSkippedForOpenTab = (
+  state: State,
+  storeId: string,
+  isSafeToCleanObjects: CleanReasonObject[],
+  site: CleanupSite,
+  cleanupProperties: CleanupPropertiesInternal
+): boolean => {
+  if (storeId !== site.storeId) return false;
+  return isSafeToCleanObjects.some(
+    (obj) =>
+      obj.reason === ReasonKeep.OpenTabs &&
+      obj.cookie.name !== ADCPCOOKIENAME &&
+      obj.cookie.mainDomain === site.mainDomain &&
+      isSafeToClean(state, obj.cookie, {
+        ...cleanupProperties,
+        openTabDomains: {},
+      }).cleanCookie
+  );
+};
+
 /** Main function for cookie cleanup. Returns a list of domains that cookies and other site data were deleted from */
 export const cleanCookiesOperation = async (
   state: State,
@@ -1692,6 +1729,8 @@ const cleanCookiesInAllStores = async (
   };
 
   const cookieStoreIds = new Set<string>();
+  // Set when the popup's site was kept only for its open tab (#700).
+  let siteSkipped = false;
 
   // Manually add the browser's always-present stores;
   // getAllCookieStores only reports stores that have open tabs.
@@ -1799,6 +1838,20 @@ const cleanCookiesInAllStores = async (
         },
         debug
       );
+    }
+
+    if (
+      cleanupProperties.site &&
+      !siteSkipped &&
+      siteSkippedForOpenTab(
+        state,
+        id,
+        isSafeToCleanObjects,
+        cleanupProperties.site,
+        newCleanupProperties
+      )
+    ) {
+      siteSkipped = true;
     }
 
     jars.push({ id, cookies, isSafeToCleanObjects });
@@ -1949,6 +2002,10 @@ const cleanCookiesInAllStores = async (
 
   return {
     cachedResults,
+    // For the popup's result line (#700). Private stores count too: the
+    // numbers go only to the popup that asked, never to the log.
+    cleanedSites: cleanedMainDomains.size,
     setOfDeletedDomainCookies: Array.from(setOfDeletedDomainCookies),
+    siteSkipped,
   };
 };

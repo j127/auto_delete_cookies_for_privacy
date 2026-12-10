@@ -27,6 +27,7 @@ import {
   cleanSiteData,
   clearCookiesForThisDomain,
   clearCookieTypeSiteData,
+  deleteCookiesForThisDomain,
   keepRuleCoveringSite,
   clearLocalStorageForThisDomain,
   cookieIdentityKey,
@@ -40,6 +41,7 @@ import {
   removeSiteData,
   returnContainersOfOpenTabDomains,
   siteDataWipeStore,
+  siteSkippedForOpenTab,
 } from "@/services/cleanup-service";
 
 import * as Lib from "@/services/libs";
@@ -503,6 +505,78 @@ describe("CleanupService", () => {
           "test.com",
           "yahoo.com",
         ]);
+      });
+
+      describe("the popup's result line (#700)", () => {
+        const withSite = (mainDomain: string, storeId = "0") => ({
+          ...cleanupProperties,
+          site: { mainDomain, storeId },
+        });
+
+        it("counts the sites it removed cookies from", async () => {
+          const result = await cleanCookiesOperation(
+            sampleState,
+            cleanupProperties
+          );
+          // test.com and yahoo.com, as in the regular clean above.
+          expect(result.cleanedSites).toBe(2);
+          expect(result.siteSkipped).toBe(false);
+        });
+
+        it("says the site was skipped when only its open tab kept it", async () => {
+          const result = await cleanCookiesOperation(
+            sampleState,
+            withSite("domain.com")
+          );
+          expect(result.siteSkipped).toBe(true);
+          expect(global.browser.cookies.remove).toHaveBeenCalledTimes(2);
+        });
+
+        it("does not when a keep rule would keep it anyway", async () => {
+          // google.com is open and greylisted: Clean now keeps it either way.
+          const result = await cleanCookiesOperation(
+            sampleState,
+            withSite("google.com")
+          );
+          expect(result.siteSkipped).toBe(false);
+        });
+
+        it("does not for a site open only in another store", async () => {
+          const result = await cleanCookiesOperation(
+            sampleState,
+            withSite("domain.com", "1")
+          );
+          expect(result.siteSkipped).toBe(false);
+        });
+
+        it("does not for an open site whose only cookie is the marker", async () => {
+          chromeCookieJar([
+            mockCookie,
+            { ...openTabCookie, name: Lib.ADCPCOOKIENAME },
+          ]);
+          const result = await cleanCookiesOperation(
+            sampleState,
+            withSite("domain.com")
+          );
+          expect(result.siteSkipped).toBe(false);
+        });
+
+        it("counts a site whose marker alone went, but not its marker as a cookie", async () => {
+          chromeCookieJar([
+            mockCookie,
+            {
+              ...mockCookie,
+              domain: "www.marker.com",
+              name: Lib.ADCPCOOKIENAME,
+            },
+          ]);
+          const result = await cleanCookiesOperation(
+            sampleState,
+            cleanupProperties
+          );
+          expect(result.cachedResults.recentlyCleaned).toBe(1);
+          expect(result.cleanedSites).toBe(2);
+        });
       });
 
       it("reports the main domains it removed cookies from, the marker included", async () => {
@@ -3083,6 +3157,16 @@ describe("CleanupService", () => {
         );
       });
 
+      it("counts the cookies that are really gone for the result line (#700)", async () => {
+        trainDomainQuery(chromeCookieJar([siteA, siteA2], [siteA2]));
+        expect(await deleteCookiesForThisDomain(initialState, tab)).toBe(1);
+      });
+
+      it("counts nothing for a site with no cookies (#700)", async () => {
+        trainDomainQuery([]);
+        expect(await deleteCookiesForThisDomain(initialState, tab)).toBe(0);
+      });
+
       it("returns false when every removal missed", async () => {
         trainDomainQuery(chromeCookieJar([siteA, siteA2], [siteA, siteA2]));
         expect(await clearCookiesForThisDomain(initialState, tab)).toBe(false);
@@ -3103,6 +3187,64 @@ describe("CleanupService", () => {
           ["1", "1"]
         );
       });
+    });
+  });
+
+  describe("siteSkippedForOpenTab() (#700)", () => {
+    const props: CleanupPropertiesInternal = {
+      greyCleanup: false,
+      ignoreOpenTabs: false,
+      openTabDomains: { "0": ["domain.com"] },
+    };
+    const judged = (cookie: CookiePropertiesCleanup) =>
+      isSafeToClean(sampleState, prepareCookie(cookie), props);
+
+    it("is true for a cookie only the open tab keeps", () => {
+      const obj = judged(openTabCookie);
+      expect(obj.reason).toBe(ReasonKeep.OpenTabs);
+      expect(
+        siteSkippedForOpenTab(
+          sampleState,
+          "0",
+          [obj],
+          { mainDomain: "domain.com", storeId: "0" },
+          props
+        )
+      ).toBe(true);
+    });
+
+    it("is false for another store or another site", () => {
+      const objs = [judged(openTabCookie)];
+      expect(
+        siteSkippedForOpenTab(
+          sampleState,
+          "1",
+          objs,
+          { mainDomain: "domain.com", storeId: "0" },
+          props
+        )
+      ).toBe(false);
+      expect(
+        siteSkippedForOpenTab(
+          sampleState,
+          "0",
+          objs,
+          { mainDomain: "other.com", storeId: "0" },
+          props
+        )
+      ).toBe(false);
+    });
+
+    it("is false for cookies the cleanup deletes", () => {
+      expect(
+        siteSkippedForOpenTab(
+          sampleState,
+          "0",
+          [judged(mockCookie)],
+          { mainDomain: "test.com", storeId: "0" },
+          props
+        )
+      ).toBe(false);
     });
   });
 

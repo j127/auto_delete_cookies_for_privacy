@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "La suppression auto est désactivée : quitter ce site ne supprime rien."
+  },
   "siteKeptStatusText": {
     "message": "Les cookies de ce site ne sont jamais supprimés."
   },
@@ -1283,7 +1286,7 @@
     "message": "Nettoyer maintenant"
   },
   "cleanNowTooltipText": {
-    "message": "Supprime les cookies des sites non conservés — les sites ouverts dans d'autres onglets sont épargnés."
+    "message": "Supprime les cookies des sites non conservés. Les sites ouverts dans un onglet, y compris celui-ci, sont épargnés."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Nettoyer maintenant, y compris les onglets ouverts"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ sur $SITES$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ sur $SITES$. $HOST$ a été épargné, car il est ouvert dans cet onglet.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Rien n'a été supprimé. $HOST$ a été épargné, car il est ouvert dans cet onglet.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Rien à supprimer. Les sites conservés et les sites ouverts dans des onglets sont épargnés."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Rien à supprimer. Il ne reste que les sites conservés."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ sur $HOST$.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie supprimé|many:# de cookies supprimés|other:# cookies supprimés"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|many:# de sites|other:# sites"
+  },
+  "pluralFormsLocale": {
+    "message": "fr"
   },
   "keepButtonText": {
     "message": "Conserver"

@@ -1251,6 +1251,9 @@
       }
     }
   },
+  "siteAutoDeleteOffText": {
+    "message": "Automatisch verwijderen staat uit, dus het verlaten van deze site verwijdert niets."
+  },
   "siteKeptStatusText": {
     "message": "De cookies van deze site worden nooit verwijderd."
   },
@@ -1283,7 +1286,7 @@
     "message": "Nu opschonen"
   },
   "cleanNowTooltipText": {
-    "message": "Verwijdert cookies van sites die je niet bewaart — sites die in andere tabbladen open staan worden overgeslagen."
+    "message": "Verwijdert cookies van sites die je niet bewaart. Sites die in een tabblad open staan, ook deze, worden overgeslagen."
   },
   "cleanIncludeOpenTabsText": {
     "message": "Nu opschonen, inclusief open tabbladen"
@@ -1314,6 +1317,73 @@
         "example": "github.com"
       }
     }
+  },
+  "cleanResultDeletedText": {
+    "message": "$COOKIES$ van $SITES$ verwijderd.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      }
+    }
+  },
+  "cleanResultDeletedSkippedText": {
+    "message": "$COOKIES$ van $SITES$ verwijderd. $HOST$ is overgeslagen omdat de site in dit tabblad open staat.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "sites": {
+        "content": "$2",
+        "example": "3 sites"
+      },
+      "host": {
+        "content": "$3",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingSkippedText": {
+    "message": "Niets verwijderd. $HOST$ is overgeslagen omdat de site in dit tabblad open staat.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultNothingToDeleteText": {
+    "message": "Niets te verwijderen. Sites die je bewaart en sites die in tabbladen open staan, worden overgeslagen."
+  },
+  "cleanResultNothingLeftText": {
+    "message": "Niets te verwijderen. Alleen sites die je bewaart zijn nog over."
+  },
+  "cleanResultSiteDeletedText": {
+    "message": "$COOKIES$ van $HOST$ verwijderd.",
+    "placeholders": {
+      "cookies": {
+        "content": "$1",
+        "example": "12 cookies"
+      },
+      "host": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "cleanResultCookieCount": {
+    "message": "one:# cookie|other:# cookies"
+  },
+  "cleanResultSiteCount": {
+    "message": "one:# site|other:# sites"
+  },
+  "pluralFormsLocale": {
+    "message": "nl"
   },
   "keepButtonText": {
     "message": "Bewaren"
