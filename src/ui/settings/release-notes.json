@@ -4,7 +4,7 @@
       "version": "1.5.1",
       "notes": [
         "Clean now says what it deleted. It skips any site that's open in a tab, including the one you're on, so the popup now shows a line under its buttons, such as \"Deleted 12 cookies from 3 sites. example.com was skipped because it's open in this tab.\", with a button to delete that site's cookies anyway. While automatic deleting is off, the site card now says that leaving the site deletes nothing.",
-        "Internal: a new end-to-end test clicks the popup's clean buttons in Firefox."
+        "Internal: a new end-to-end test clicks the popup's clean buttons in Firefox, and a flaky private-windows test is fixed."
       ]
     },
     {
