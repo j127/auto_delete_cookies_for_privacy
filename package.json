@@ -51,7 +51,7 @@
     "typescript-eslint": "^8.74.0",
     "vite": "8.4.0",
     "vitest": "5.1.2",
-    "web-ext": "10.8.0"
+    "web-ext": "10.9.0"
   },
   "repository": {
     "type": "git",
