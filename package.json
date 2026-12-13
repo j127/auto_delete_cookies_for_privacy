@@ -43,7 +43,7 @@
     "jest-date-mock": "^1.0.10",
     "jest-when": "4.0.3",
     "jsdom": "31.0.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "selenium-webdriver": "4.54.0",
     "tailwindcss": "4.3.5",
